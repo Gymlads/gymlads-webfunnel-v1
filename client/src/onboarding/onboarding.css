@@ -2959,8 +2959,8 @@
   align-items: baseline;
   justify-content: center;
   gap: 8px;
-  padding: 18px 16px;
-  border-radius: 18px;
+  padding: 10px 16px;
+  border-radius: 14px;
   background: #2c2c2e;
   border: 2px solid transparent;
 }
@@ -2974,14 +2974,14 @@
 }
 
 .gewicht-vak__input {
-  width: 4.2ch;
+  width: 3.6ch;
   min-width: 0;
   background: none;
   border: 0;
   outline: none;
   color: var(--text, #fff);
   font: inherit;
-  font-size: 3.6rem;
+  font-size: 2.4rem;
   font-weight: 900;
   line-height: 1;
   text-align: right;
@@ -2994,7 +2994,7 @@
 
 .gewicht-vak__eenheid {
   color: var(--text-muted, #9a9a9e);
-  font-size: 1.5rem;
+  font-size: 1.15rem;
   font-weight: 700;
 }
 
