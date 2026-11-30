@@ -112,7 +112,7 @@ export const DOEL_STAPPEN: StepId[] = ['doel-kiezen', 'doel-oefening', 'doel-get
 // doel klaar op basis van het hoofddoel (onboarding.doel + geslacht + focus).
 // Gaat live tegelijk met de app-versie die dat doet: dan DOEL_AUTOMATISCH op
 // true. Tot die tijd alleen te zien met ?doel=auto (geldt voor dit tabblad).
-export const DOEL_AUTOMATISCH = false
+export const DOEL_AUTOMATISCH = true
 
 const DOEL_AUTO_KEY = 'gl_doel_auto'
 
