@@ -346,3 +346,28 @@ export function tempoOordeel(verandering: number, zone: Zone): { kleur: 'lime' |
     return { kleur: 'oranje', vet: 'Stevig tempo.', tekst: `Dat is zo'n ${perWeek} kg per week. Kan, maar vraagt veel discipline.` }
   return { kleur: 'lime', vet: 'Gezond tempo.', tekst: `Met je plan is dat zo'n ${perWeek} kg per week. Zo houd je je spieren.` }
 }
+
+const rondHalf = (w: number) => Math.round(w * 2) / 2
+
+/**
+ * Doel automatisch + gewicht (Roel 30-11-2026): het kilo-doel dat de app bij
+ * het eerste inloggen klaarzet (gymlads-app src/lib/doel-keuze.ts
+ * standaardWaarden), zodat "Zo haal jij je doel" meteen hetzelfde getal toont.
+ * Afvallen: 6% eraf (afgerond op 0,5 kg). Spieropbouw (niet Beter figuur):
+ * 2,5% erbij, 1,25% bij 1+ jaar ervaring, minimaal 0,5 kg.
+ */
+export function autoKiloDoel(
+  data: Pick<OnboardingData, 'doel' | 'doel_keuze' | 'geslacht' | 'gewicht' | 'ervaring_krachttraining' | 'focus_spiergroepen'>,
+): { soort: 'afvallen' | 'aankomen'; kg: number } | null {
+  const g = Number(String(data.gewicht ?? '').replace(',', '.'))
+  if (!Number.isFinite(g) || g < 35 || g > 250) return null
+  if (data.doel === 'Afvallen') {
+    const kg = Math.round((g - rondHalf(g * 0.94)) * 10) / 10
+    return kg > 0 ? { soort: 'afvallen', kg } : null
+  }
+  if (data.doel === 'Spieropbouw' && data.focus_spiergroepen !== 'Billen/Benen') {
+    const gevorderd = (data.ervaring_krachttraining ?? '').includes('1+')
+    return { soort: 'aankomen', kg: Math.max(0.5, rondHalf(g * (gevorderd ? 0.0125 : 0.025))) }
+  }
+  return null
+}

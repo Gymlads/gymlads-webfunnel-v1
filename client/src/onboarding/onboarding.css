@@ -2948,3 +2948,59 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Gewicht (30-11-2026): één groot invulvak met cijfertoetsenbord ── */
+.gewicht-vak {
+  margin: 22px 0 8px;
+}
+
+.gewicht-vak__rij {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: #2c2c2e;
+  border: 2px solid transparent;
+}
+
+.gewicht-vak__rij:focus-within {
+  border-color: var(--accent, #ccff00);
+}
+
+.gewicht-vak__rij--fout {
+  border-color: #ff9f43;
+}
+
+.gewicht-vak__input {
+  width: 4.2ch;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--text, #fff);
+  font: inherit;
+  font-size: 3.6rem;
+  font-weight: 900;
+  line-height: 1;
+  text-align: right;
+  caret-color: var(--accent, #ccff00);
+}
+
+.gewicht-vak__input::placeholder {
+  color: #4a4a4d;
+}
+
+.gewicht-vak__eenheid {
+  color: var(--text-muted, #9a9a9e);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.gewicht-vak__fout {
+  margin: 10px 0 0;
+  text-align: center;
+  color: #ff9f43;
+  font-size: 0.95rem;
+}

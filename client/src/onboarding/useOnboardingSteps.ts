@@ -12,6 +12,7 @@ export type StepId =
   | 'doel-kiezen'
   | 'doel-oefening'
   | 'doel-getal'
+  | 'gewicht'
   | 'info-experience'
   | 'info-goals'
   | 'info-schedule'
@@ -129,8 +130,12 @@ export function doelAutomatisch(): boolean {
   }
 }
 
+// Gewicht terug in de quiz (Roel 30-11-2026): bij doel automatisch één snelle
+// vraag "Hoeveel weeg je nu?" direct na het hoofddoel, voor elk doel. Gaat als
+// onboarding.gewicht mee (Stripe-metadata -> n8n); de app zet daarmee meteen
+// het kilo-doel en het caloriedoel klaar.
 function getDoelSteps(data: OnboardingData): StepId[] {
-  if (doelAutomatisch()) return []
+  if (doelAutomatisch()) return ['gewicht']
   switch (data.doel) {
     case 'Afvallen':
       return ['doel-getal']
