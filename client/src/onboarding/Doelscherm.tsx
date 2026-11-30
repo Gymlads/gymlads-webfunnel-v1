@@ -18,12 +18,12 @@ interface Mijlpaal {
 export function doelGetalTekst(data: OnboardingData): { blok: string; zicht: string } | null {
   // Doel automatisch: kilo-doel uit het ingevulde gewicht (zelfde som als de app).
   if (doelAutomatisch()) {
+    // Alleen afvallen met getal (Roel 30-11 middag): bij spieropbouw de
+    // doelnaam, het kilo-doel staat in de app en is daar aan te passen.
     const auto = autoKiloDoel(data)
-    if (!auto) return null
+    if (!auto || auto.soort !== 'afvallen') return null
     const kg = `${getal(auto.kg)} kg`
-    return auto.soort === 'afvallen'
-      ? { blok: `${kg} afvallen`, zicht: kg }
-      : { blok: `${kg} spiermassa erbij`, zicht: `${kg} erbij` }
+    return { blok: `${kg} afvallen`, zicht: kg }
   }
   const soort = data.doel_soort as DoelSoort | ''
   if (!soort || soort === 'workouts') return null
