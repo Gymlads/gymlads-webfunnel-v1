@@ -1,6 +1,7 @@
 import type { OnboardingData } from '../types'
 import { DoelIcoon } from './DoelIcoon'
-import { doelKeuze, eenheid, getal, oefeningLabel, type DoelSoort } from './doel'
+import { autoKiloDoel, doelKeuze, eenheid, getal, oefeningLabel, type DoelSoort } from './doel'
+import { doelAutomatisch } from './useOnboardingSteps'
 
 // Scherm "Zo haal jij je doel" (Roel, 20-11-2026, VOORSTEL v4): staat op de
 // plek van de oude e-mailstap, vlak voor "Je plan staat klaar". Geen invulveld.
@@ -15,6 +16,15 @@ interface Mijlpaal {
 
 /** Het doel-getal als korte tekst, of null als er geen getal is ingevuld. */
 export function doelGetalTekst(data: OnboardingData): { blok: string; zicht: string } | null {
+  // Doel automatisch: kilo-doel uit het ingevulde gewicht (zelfde som als de app).
+  if (doelAutomatisch()) {
+    const auto = autoKiloDoel(data)
+    if (!auto) return null
+    const kg = `${getal(auto.kg)} kg`
+    return auto.soort === 'afvallen'
+      ? { blok: `${kg} afvallen`, zicht: kg }
+      : { blok: `${kg} spiermassa erbij`, zicht: `${kg} erbij` }
+  }
   const soort = data.doel_soort as DoelSoort | ''
   if (!soort || soort === 'workouts') return null
   const start = data.doel_start
