@@ -56,7 +56,7 @@ async function vasteProefPrijs(stripe, env) {
 const STRIPE_KNOP_TEKST = {
   jaar: BETAALDE_PROEF
     ? 'Je betaalt vandaag €1 voor je proefweek. Na 7 dagen betaal je €99,99 per jaar. Opzeggen kan altijd tijdens je proef. Je abonnement start direct na betaling. Daarmee vervalt je herroepingsrecht van 14 dagen.'
-    : 'Eindejaarsactie: 54% goedkoper dan het maandabonnement (12 × €17,99 = €215,88 per jaar). Je betaalt vandaag €0. Na 7 dagen betaal je €99,99 per jaar. Opzeggen kan altijd tijdens je proef. Betaal je met iDEAL, dan vraagt je bank eenmalig €0,01 om je rekening te koppelen. Je abonnement start direct. Daarmee vervalt je herroepingsrecht van 14 dagen.',
+    : 'Eindejaarsactie: 50% korting. Je betaalt vandaag €0. Na 7 dagen betaal je €99,99 per jaar. Opzeggen kan altijd tijdens je proef. Betaal je met iDEAL, dan vraagt je bank eenmalig €0,01 om je rekening te koppelen. Je abonnement start direct. Daarmee vervalt je herroepingsrecht van 14 dagen.',
   maand:
     'Je betaalt vandaag €17,99. Daarna elke maand €17,99. Elke maand opzegbaar. Je abonnement start direct na betaling. Daarmee vervalt je herroepingsrecht van 14 dagen.',
 }
