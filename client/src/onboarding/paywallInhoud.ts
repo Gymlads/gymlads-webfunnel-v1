@@ -86,7 +86,7 @@ export const EEN_PLAN = {
     : 'Probeer Gymlads 7 dagen gratis. Niet overtuigd dat dit je progressie versnelt? Annuleer en je betaalt niets.',
   score: '4.8/5.0',
   workouts: '10.000+ workouts gemaakt',
-  badge: 'SUPER BLACK FRIDAY DEAL: -50%',
+  badge: 'EINDEJAARSACTIE: BESPAAR 50%',
   // €99,99 / 365 = €0,27
   prijs: '€ 0,27',
   prijsEenheid: '/ dag',
@@ -95,7 +95,7 @@ export const EEN_PLAN = {
   oudePrijs: '€ 215,88',
   nieuwePrijs: '€ 99,99 / jaar',
   knop: BETAALDE_PROEF ? `CLAIM JOUW 7 DAGEN VOOR ${PROEF_BEDRAG}` : 'PROBEER 7 DAGEN GRATIS',
-  kleineTekst: `Vandaag betaal je ${BETAALDE_PROEF ? PROEF_BEDRAG : '€0'}. Na 7 dagen betaal je €99,99 voor een jaar. Opzeggen kan altijd tijdens de proef, in je account. Black Friday-actie geldt t/m 1 december.`,
+  kleineTekst: `Vandaag betaal je ${BETAALDE_PROEF ? PROEF_BEDRAG : '€0'}. Na 7 dagen betaal je €99,99 voor een jaar. Opzeggen kan altijd tijdens de proef, in je account. Eindejaarsactie geldt t/m 31 december.`,
 }
 
 /**
