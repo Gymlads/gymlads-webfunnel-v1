@@ -1,9 +1,25 @@
 <!doctype html>
 <html lang="nl">
   <head>
+    <!-- Testlink (?test=1): geen GTM, Tracklution of Octanist, zodat Meta en de
+         cijfers schoon blijven. Blijft onthouden in deze browser tot ?test=0. -->
+    <script>
+      ;(function () {
+        var t = false
+        try {
+          var q = new URLSearchParams(location.search).get('test')
+          if (q === '1') localStorage.setItem('gymlads_test', '1')
+          if (q === '0') localStorage.removeItem('gymlads_test')
+          t = localStorage.getItem('gymlads_test') === '1'
+        } catch (e) {
+          t = /[?&]test=1(&|$)/.test(location.search)
+        }
+        window.__gymladsTest = t
+      })()
+    </script>
     <!-- Google Tag Manager -->
     <script>
-      ;(function (w, d, s, l, i) {
+      if (!window.__gymladsTest) (function (w, d, s, l, i) {
         w[l] = w[l] || []
         w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' })
         var f = d.getElementsByTagName(s)[0],
@@ -17,7 +33,8 @@
     <!-- End Google Tag Manager -->
     <!-- Tracklution -->
     <script>
-      !(function (t, l, r, o, c, k, s) {
+      if (window.__gymladsTest) window.tlq = function () {}
+      else !(function (t, l, r, o, c, k, s) {
         if (t.tlq) return
         c = t.tlq = function () {
           c.callMethod ? c.callMethod(arguments) : c.queue.push(arguments)
@@ -50,17 +67,21 @@
         'https://tralut.gymlads.nl/js/script-dynamic.js?version=1785491813727',
       )
 
-      tlq('init', 'LS-98875324-1')
+      if (!window.__gymladsTest) tlq('init', 'LS-98875324-1')
     </script>
     <!-- End Tracklution -->
     <!-- Octanist -->
-    <script
-      async
-      src="https://c.gymlads.nl/p"
-      data-id="OCT-316ECMH7"
-      data-consent-mode="granted"
-      data-forms="true"
-    ></script>
+    <script>
+      if (!window.__gymladsTest) {
+        var oct = document.createElement('script')
+        oct.async = true
+        oct.src = 'https://c.gymlads.nl/p'
+        oct.setAttribute('data-id', 'OCT-316ECMH7')
+        oct.setAttribute('data-consent-mode', 'granted')
+        oct.setAttribute('data-forms', 'true')
+        document.head.appendChild(oct)
+      }
+    </script>
     <!-- End Octanist -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
