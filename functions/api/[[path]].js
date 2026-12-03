@@ -56,7 +56,7 @@ async function vasteProefPrijs(stripe, env) {
 const STRIPE_KNOP_TEKST = {
   jaar: BETAALDE_PROEF
     ? 'Je betaalt vandaag €1 voor je proefweek. Na 7 dagen betaal je €99,99 per jaar. Opzeggen kan altijd tijdens je proef. Je abonnement start direct na betaling. Daarmee vervalt je herroepingsrecht van 14 dagen.'
-    : null, // Roel 2-12: geen tekst boven de knop bij de gratis proef
+    : 'Je kunt Gymlads 7 dagen gratis uitproberen. Bevalt het niet? Dan zeg je gemakkelijk op tijdens je proefperiode.', // Roel 3-12
   maand:
     'Je betaalt vandaag €17,99. Daarna elke maand €17,99. Elke maand opzegbaar. Je abonnement start direct na betaling. Daarmee vervalt je herroepingsrecht van 14 dagen.',
 }
