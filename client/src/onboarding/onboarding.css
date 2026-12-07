@@ -2105,7 +2105,6 @@
   gap: 12px;
   font-size: 0.84rem;
   font-weight: 400;
-  text-wrap: pretty;
   line-height: 1.45;
   color: #a1a1a6;
 }
@@ -2119,6 +2118,10 @@
   bottom: calc(-10px - 0.3em);
   width: 1.5px;
   background: #4a4a50;
+}
+
+.paywall__stap-heel {
+  white-space: nowrap;
 }
 
 .paywall__stap-bol {
