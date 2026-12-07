@@ -1958,7 +1958,7 @@
 }
 
 .paywall__een-kop {
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   font-size: clamp(2.2rem, 10vw, 2.7rem);
   font-weight: 800;
   line-height: 1.08;
@@ -1966,7 +1966,7 @@
 }
 
 .paywall__een-sub {
-  margin: 0 0 18px;
+  margin: 0 0 22px;
   font-size: 1.02rem;
   line-height: 1.5;
   color: var(--text-muted);
@@ -1978,7 +1978,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px 10px;
-  margin: 0 0 30px;
+  margin: 0 0 34px;
   font-size: 0.95rem;
 }
 
@@ -2067,6 +2067,54 @@
 .paywall__een .paywall__smallprint {
   margin: 14px 4px 0;
   font-size: 0.82rem;
+}
+
+/* Drie stappen onder de knop (Roel 7-12, mockup v15): rustig, geen vlak of vinkjes */
+.paywall__stappen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* 18px onder de knop; onder: 6px + de 12px van "Veilig betalen" = 18px */
+  margin: 18px 6px 6px;
+  text-align: left;
+}
+
+.paywall__stap {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #e5e5ea;
+}
+
+/* Lijntje van dit bolletje naar het volgende */
+.paywall__stap:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 5.25px;
+  top: calc(0.3em + 12px);
+  bottom: calc(-10px - 0.3em);
+  width: 1.5px;
+  background: #4a4a50;
+}
+
+.paywall__stap-bol {
+  position: relative;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin-top: 0.3em;
+  border: 1.5px solid #ccff00;
+  border-radius: 50%;
+  background: #171719;
+}
+
+.paywall__stap-bol--vol {
+  background: #ccff00;
 }
 
 .paywall__een .paywall__garantie {

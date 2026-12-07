@@ -186,11 +186,25 @@ function BetaalblokEenPlan({ positie, onCheckout, bezig, fout, plan }: BlokProps
           EEN_PLAN.knop
         )}
       </button>
-      <p className="paywall__smallprint">
-        {metKorting
-          ? `Vandaag betaal je €0. Na 7 dagen betaal je ${metKorting.jaar.replace('€ ', '€')} voor je eerste jaar, daarna €99,99 per jaar. Opzeggen kan altijd tijdens de proef, in je account.`
-          : EEN_PLAN.kleineTekst}
-      </p>
+      {/* Drie stappen onder de knop i.p.v. de kleine tekst (Roel 7-12, mockup v15) */}
+      <div className="paywall__stappen">
+        <div className="paywall__stap">
+          <span className="paywall__stap-bol paywall__stap-bol--vol" aria-hidden="true" />
+          <span>
+            Vul je betaalgegevens in,
+            <br />
+            vandaag betaal je €0
+          </span>
+        </div>
+        <div className="paywall__stap">
+          <span className="paywall__stap-bol" aria-hidden="true" />
+          <span>Ontvang volledige toegang tot Gymlads</span>
+        </div>
+        <div className="paywall__stap">
+          <span className="paywall__stap-bol" aria-hidden="true" />
+          <span>Niet tevreden? Zeg op vóór dag 7 en je betaalt niets</span>
+        </div>
+      </div>
       <PaymentLogos />
     </section>
   )
