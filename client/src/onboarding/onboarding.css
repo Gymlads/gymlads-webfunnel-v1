@@ -1617,7 +1617,8 @@
 
 /* Meer ruimte tussen het bovenste koopblok en "Wat krijg je met Gymlads?" (mockup v23) */
 .paywall__een + .paywall__card--rand {
-  margin-top: 16px;
+  /* Roel 7-12 17:50: iets omhoog (was 16px extra) */
+  margin-top: 4px;
 }
 
 .paywall__h2--groot {
@@ -1973,7 +1974,9 @@
 
 .paywall__een-sub {
   margin: 0 0 22px;
-  font-size: 1.02rem;
+  /* Roel 7-12 17:50: teksten iets kleiner */
+  font-size: 0.94rem;
+  text-wrap: balance;
   line-height: 1.5;
   /* Rustiger (mockup v23): schuin en iets grijzer */
   font-style: italic;
@@ -2089,8 +2092,9 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  /* Rustiger (mockup v23): 24px onder de knop; onder: 20px + de 12px van "Veilig betalen" = 32px */
-  margin: 24px 6px 20px;
+  /* Rustiger (mockup v23): 24px onder de knop. Roel 7-12 17:50: "Veilig betalen" iets
+     omhoog: onder 10px + de 12px van "Veilig betalen" = 22px */
+  margin: 24px 6px 10px;
   text-align: left;
 }
 
@@ -2099,8 +2103,9 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  font-size: 0.9rem;
+  font-size: 0.84rem;
   font-weight: 400;
+  text-wrap: pretty;
   line-height: 1.45;
   color: #a1a1a6;
 }
