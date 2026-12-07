@@ -80,10 +80,11 @@ export const PAYWALL_VERSIE: 'een-plan' | 'plankeuze' = 'een-plan'
 
 /** Teksten van het koopblok in de versie 'een-plan' (letterlijk uit de opdracht van Roel, 10-11). */
 export const EEN_PLAN = {
-  kop: BETAALDE_PROEF ? `Start vandaag voor ${PROEF_BEDRAG},-` : 'Start vandaag gratis',
+  // Gratis proef duidelijker (Roel 7-12, opdracht v2, mockup v15)
+  kop: BETAALDE_PROEF ? `Start vandaag voor ${PROEF_BEDRAG},-` : 'Probeer vandaag voor €0',
   sub: BETAALDE_PROEF
     ? `Probeer Gymlads 7 dagen voor ${PROEF_BEDRAG}. Niet overtuigd dat dit je progressie versnelt? Annuleer en je betaalt niets meer.`
-    : 'Probeer Gymlads 7 dagen gratis. Niet overtuigd dat dit je progressie versnelt? Annuleer en je betaalt niets.',
+    : 'De eerste 7 dagen zijn gratis. Opzeggen kan altijd.',
   score: '4.8/5.0',
   workouts: '10.000+ workouts gemaakt',
   badge: 'EINDEJAARSACTIE: BESPAAR 50%',
