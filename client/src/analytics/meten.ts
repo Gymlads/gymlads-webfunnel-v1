@@ -1,5 +1,6 @@
 import type { OnboardingData } from '../types'
 import { browserSoort } from './browser'
+import { doelgroepCode, huidigeHerkomst } from './herkomst'
 
 // Eigen meting voor de trechter op gymlads.nl/trechter (zie docs/meten.md).
 //
@@ -58,7 +59,17 @@ function nieuweSessie(): Sessie {
       const waarde = params.get(key)
       if (waarde) info[key] = waarde.slice(0, 300)
     }
-    if (params.get('test') === '1') info.test = '1'
+    // Advertentie (laatste klik, 30 dagen; zie herkomst.ts). Staat het niet in
+    // de link, dan uit de bewaarde klik, zodat een nieuw tabblad de code houdt.
+    const herkomst = huidigeHerkomst()
+    for (const key of ['utm_campaign', 'utm_content', 'utm_id'] as const) {
+      if (!info[key] && herkomst?.[key]) info[key] = herkomst[key]!.slice(0, 300)
+    }
+    const urlId = params.get('utm_id')
+    if (urlId && /^[0-9]{1,30}$/.test(urlId)) info.utm_id = urlId
+    const dg = doelgroepCode(params.get('dg'), params.get('utm_campaign')) ?? herkomst?.dg
+    if (dg) info.dg = dg
+    if (params.get('test') === '1' || (window as { __gymladsTest?: boolean }).__gymladsTest === true) info.test = '1'
     info.host = window.location.hostname
     info.apparaat = window.matchMedia?.('(pointer: coarse)').matches ? 'mobiel' : 'desktop'
     info.browser = browserSoort()
@@ -122,11 +133,37 @@ export function meetStap(
   }
 }
 
-/** Wat er bij de betaalknop mee naar de server gaat (koppeling met Stripe). */
-export function meetKoppeling(): { sessie: string; utm_content?: string } | undefined {
+export interface MeetKoppeling {
+  sessie: string
+  utm_content?: string
+  utm_campaign?: string
+  utm_id?: string
+  dg?: string
+  test?: boolean
+}
+
+/**
+ * Wat er bij de betaalknop mee naar de server gaat (koppeling met Stripe):
+ * sessie-id plus de advertentie (doelgroepcode, ad set, ad, ad-ID). De laatste klik wint (ook
+ * als dit tabblad eerder via een andere advertentie begon); anders uit de sessie.
+ */
+export function meetKoppeling(): MeetKoppeling | undefined {
   try {
     const sessie = meetSessie()
-    return { sessie: sessie.id, utm_content: sessie.info.utm_content }
+    // Eén bron tegelijk, zodat velden van twee verschillende klikken nooit mengen
+    const bron = (huidigeHerkomst() as Record<string, unknown> | null) ?? sessie.info
+    const uit: MeetKoppeling = { sessie: sessie.id }
+    const tekst = (w: unknown) => (typeof w === 'string' && w ? w : undefined)
+    const content = tekst(bron.utm_content)
+    const campagne = tekst(bron.utm_campaign)
+    const id = tekst(bron.utm_id)
+    const dg = tekst(bron.dg)
+    if (content) uit.utm_content = content
+    if (campagne) uit.utm_campaign = campagne
+    if (id) uit.utm_id = id
+    if (dg) uit.dg = dg
+    if (sessie.info.test === '1') uit.test = true
+    return uit
   } catch {
     return undefined
   }
