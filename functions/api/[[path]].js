@@ -61,6 +61,94 @@ const STRIPE_KNOP_TEKST = {
     'Je betaalt vandaag €17,99. Daarna elke maand €17,99. Elke maand opzegbaar. Je abonnement start direct na betaling. Daarmee vervalt je herroepingsrecht van 14 dagen.',
 }
 
+// Herkomst per advertentie (opdracht "meten per doelgroep" v4, 11-12-2026): zie
+// client/src/analytics/herkomst.ts. Doelgroepcode = `dg`, anders het eerste deel
+// van utm_campaign (ad set-naam) vóór "|". Alleen toevoegen, nooit iets bestaands wijzigen.
+const HERKOMST_COOKIE = 'gl_herkomst'
+const HERKOMST_MAX_AGE_S = 30 * 24 * 3600
+const DG_CODE = /^[A-Za-z0-9_-]{1,40}$/
+const AD_ID = /^[0-9]{1,30}$/
+
+function herkomstTekst(waarde, max) {
+  return typeof waarde === 'string' && waarde.trim() ? waarde.trim().slice(0, max) : null
+}
+
+function doelgroepCode(dg, utmCampaign) {
+  const uitDg = herkomstTekst(dg, 40)
+  if (uitDg && DG_CODE.test(uitDg)) return uitDg
+  const eerste = (herkomstTekst(utmCampaign, 300) ?? '').split('|')[0].trim()
+  return eerste && DG_CODE.test(eerste) ? eerste : null
+}
+
+// Schone herkomst (of null als er geen advertentie-info in zit)
+function schoneHerkomst(ruw) {
+  if (!ruw || typeof ruw !== 'object') return null
+  const utm_campaign = herkomstTekst(ruw.utm_campaign, 300)
+  const utm_content = herkomstTekst(ruw.utm_content, 300)
+  const id = herkomstTekst(ruw.utm_id, 30)
+  const utm_id = id && AD_ID.test(id) ? id : null
+  const dg = doelgroepCode(ruw.dg, utm_campaign)
+  if (!dg && !utm_campaign && !utm_content && !utm_id) return null
+  return { dg, utm_campaign, utm_content, utm_id }
+}
+
+function herkomstUitCookie(request) {
+  try {
+    const deel = (request.headers.get('cookie') ?? '')
+      .split(/;\s*/)
+      .find((c) => c.startsWith(`${HERKOMST_COOKIE}=`))
+    if (!deel) return null
+    const h = JSON.parse(decodeURIComponent(deel.slice(HERKOMST_COOKIE.length + 1)))
+    if (typeof h?.op === 'number' && Date.now() - h.op > HERKOMST_MAX_AGE_S * 1000) return null
+    return schoneHerkomst(h)
+  } catch {
+    return null
+  }
+}
+
+// POST /api/herkomst: zet de first-party cookie (30 dagen) met de laatste advertentieklik.
+// Antwoordt altijd 204; zonder geldige advertentie-info verandert er niets.
+async function herkomstOpslaan(request) {
+  try {
+    const tekst = await request.text()
+    if (tekst.length > 2000) return new Response(null, { status: 204 })
+    const body = JSON.parse(tekst)
+    const h = schoneHerkomst(body)
+    if (!h) {
+      // Nieuwe klik zonder advertentie-info: oude code wissen
+      if (body?.wissen === true) {
+        return new Response(null, {
+          status: 204,
+          headers: { 'Set-Cookie': `${HERKOMST_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax; Secure` },
+        })
+      }
+      return new Response(null, { status: 204 })
+    }
+    const waarde = encodeURIComponent(JSON.stringify({ ...h, op: Date.now() }))
+    return new Response(null, {
+      status: 204,
+      headers: {
+        'Set-Cookie': `${HERKOMST_COOKIE}=${waarde}; Max-Age=${HERKOMST_MAX_AGE_S}; Path=/; SameSite=Lax; Secure`,
+      },
+    })
+  } catch {
+    return new Response(null, { status: 204 })
+  }
+}
+
+// Herkomst uit het abonnement in de klant-metadata van Stripe zetten (alleen
+// toevoegen; bestaande klant-metadata blijft staan). Fouten raken de klant nooit.
+async function herkomstNaarKlant(stripe, abonnement) {
+  const meta = abonnement?.metadata ?? {}
+  const klant = typeof abonnement?.customer === 'string' ? abonnement.customer : abonnement?.customer?.id
+  const velden = {}
+  for (const key of ['doelgroep', 'utm_campaign', 'utm_content', 'utm_id']) {
+    if (typeof meta[key] === 'string' && meta[key]) velden[key] = meta[key]
+  }
+  if (!klant || !Object.keys(velden).length) return
+  await stripe.customers.update(klant, { metadata: velden })
+}
+
 function geldigEmail(waarde) {
   if (typeof waarde !== 'string') return null
   const schoon = waarde.trim().toLowerCase()
@@ -297,6 +385,15 @@ async function createCheckoutSession(request, env, waitUntil) {
   if (typeof meting?.utm_content === 'string' && meting.utm_content) {
     abonnementMetadata.utm_content = meting.utm_content.slice(0, 500)
   }
+  // Doelgroep + advertentie (laatste klik): uit de betaalknop, anders uit de cookie.
+  // Alleen op het abonnement (de checkout-metadata gaat naar n8n en blijft gelijk).
+  const herkomst = schoneHerkomst(meting) ?? herkomstUitCookie(request)
+  if (herkomst) {
+    if (herkomst.dg) abonnementMetadata.doelgroep = herkomst.dg
+    if (herkomst.utm_campaign) abonnementMetadata.utm_campaign = herkomst.utm_campaign
+    if (herkomst.utm_content && !abonnementMetadata.utm_content) abonnementMetadata.utm_content = herkomst.utm_content
+    if (herkomst.utm_id) abonnementMetadata.utm_id = herkomst.utm_id
+  }
 
   // Train samen: alleen op het jaar. De korting (Stripe-kortingsbon, alleen op
   // het jaarproduct, 12 maanden) zet de server zelf; er is geen code die
@@ -386,6 +483,18 @@ async function createCheckoutSession(request, env, waitUntil) {
         .catch((error) => console.error('[meten] checkout:', error)),
     )
   }
+  // Doelgroep per betaalpagina in Supabase (ook zonder code: telt als "geen code")
+  waitUntil(
+    supabaseRpc('log_web_checkout_herkomst', {
+      p_checkout: session.id,
+      p_sessie: sessieId,
+      p_doelgroep: herkomst?.dg ?? null,
+      p_utm_campaign: abonnementMetadata.utm_campaign ?? null,
+      p_utm_content: abonnementMetadata.utm_content ?? null,
+      p_utm_id: abonnementMetadata.utm_id ?? null,
+      p_test: meting?.test === true,
+    }).catch((error) => console.error('[meten] herkomst:', error)),
+  )
 
   return json({ url: session.url, submissionId, skipTrial, plan, trainSamen: Boolean(tsKorting) })
 }
@@ -573,6 +682,9 @@ async function checkoutRedeem(request, env, waitUntil) {
   if (octanistSleutel(env) && email && session.status === 'complete') {
     waitUntil(octanistLead(env, session, email).catch((error) => console.error('[octanist]', error)))
   }
+  if (session.status === 'complete' && typeof session.subscription === 'object') {
+    waitUntil(herkomstNaarKlant(stripe, session.subscription).catch((error) => console.error('[herkomst] klant:', error)))
+  }
   const params = new URLSearchParams({ session_id: sessionId })
   if (email) params.set('email', email)
   return json({
@@ -745,6 +857,13 @@ async function stripeWebhook(request, env) {
     console.error('[stripe] Forward to n8n failed:', error)
     return json({ error: 'Forward to n8n failed' }, 500)
   }
+  // Doelgroep ook op de klant in Stripe (na n8n, een fout hier telt niet)
+  try {
+    const subId = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id
+    if (subId) await herkomstNaarKlant(stripe, await stripe.subscriptions.retrieve(subId))
+  } catch (error) {
+    console.error('[herkomst] klant:', error)
+  }
   return json({ received: true, handled: true, type: event.type, submissionId: payload.submissionId })
 }
 
@@ -780,6 +899,8 @@ export async function onRequest({ request, env, waitUntil }) {
         return await trainSamenCheck(request)
       case 'POST /api/meet':
         return await meet(request, opAchtergrond)
+      case 'POST /api/herkomst':
+        return await herkomstOpslaan(request)
       case 'POST /api/lead':
         return await lead(request, opAchtergrond)
       case 'GET /api/checkout-redeem':
