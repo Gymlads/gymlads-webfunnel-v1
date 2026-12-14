@@ -22,3 +22,6 @@ Zonder `test=1` negeert de server `betaal`.
 ## Nog niet bij Mollie
 - Upsell met één klik (Voedingsschema).
 - Octanist-lead.
+
+## Let op
+Cloudflare leest nieuwe of gewijzigde variabelen pas bij de volgende deploy (Production en Preview hebben elk hun eigen lijst).
