@@ -6,7 +6,9 @@
     <meta name="robots" content="noindex" />
     <title>Terug naar Gymlads</title>
     <!-- Na betalen via een Stripe Payment Link van de app (sinds 2.2.9): stuurt
-         door naar de app, met session_id voor de upsell met één klik. -->
+         door naar de app, met session_id voor de upsell met één klik. Na Mollie
+         (app-versie met Mollie) met start=<uuid>; de app checkt dan zelf of de
+         betaling gelukt is. -->
     <style>
       html, body { margin: 0; height: 100%; background: #171719; color: #fff; font-family: Inter, system-ui, -apple-system, sans-serif; }
       main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px 16px; box-sizing: border-box; text-align: center; }
@@ -23,8 +25,13 @@
     </main>
     <script>
       ;(function () {
-        var id = new URLSearchParams(window.location.search).get('session_id') || ''
-        var doel = 'gymlads://checkout-succes' + (/^cs_[A-Za-z0-9_]+$/.test(id) ? '?session_id=' + encodeURIComponent(id) : '')
+        var q = new URLSearchParams(window.location.search)
+        var id = q.get('session_id') || ''
+        var start = q.get('start') || ''
+        var doel = 'gymlads://checkout-succes'
+        if (/^cs_[A-Za-z0-9_]+$/.test(id)) doel += '?session_id=' + encodeURIComponent(id)
+        else if (/^[0-9a-f-]{36}$/i.test(start)) doel += '?start=' + encodeURIComponent(start)
+        if (start) document.querySelector('h1').textContent = 'Terug naar Gymlads'
         document.getElementById('terug').href = doel
         window.location.replace(doel)
       })()

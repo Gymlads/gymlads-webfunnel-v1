@@ -367,6 +367,50 @@ function betaalProvider(request, env) {
     }),
   })
 }
+// App (Gymlads-app vanaf de versie met Mollie): de server kiest de betaalprovider,
+// zodat we zonder app-update kunnen schuiven. Eigen percentage MOLLIE_AANDEEL_APP
+// (los van de website). Testaccounts "naam+mollie...@gymlads.nl" gaan altijd naar Mollie.
+const MOLLIE_APP_TEST = /\+mollie[^@]*@gymlads\.nl$/i
+function mollieAandeelApp(env) {
+  const n = Number(env.MOLLIE_AANDEEL_APP ?? 0)
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 0
+}
+export function kiesAppProvider(env, { userId, email }) {
+  if (!mollieKlaar(env)) return 'stripe'
+  const id = Number(userId)
+  if (!Number.isInteger(id) || id <= 0) return 'stripe'
+  if (MOLLIE_APP_TEST.test(String(email ?? '').trim())) return 'mollie'
+  const aandeel = mollieAandeelApp(env)
+  if (aandeel <= 0) return 'stripe'
+  if (aandeel >= 100) return 'mollie'
+  return emmer(`app:${id}`) < aandeel ? 'mollie' : 'stripe'
+}
+async function appBetaalprovider(request, env) {
+  const body = await request.json().catch(() => null)
+  return json({ provider: kiesAppProvider(env, { userId: body?.user_id, email: body?.email }) })
+}
+// Start een Mollie-betaling voor de app. Antwoordt { provider: 'stripe' } als de
+// app (toch) via de Stripe-betaallink moet; dan valt de app daarop terug.
+async function appBetalen(request, env) {
+  const body = await request.json().catch(() => null)
+  const email = geldigEmail(body?.email)
+  const userId = Number(body?.user_id)
+  if (!email || !Number.isInteger(userId) || userId <= 0) return json({ error: 'ongeldige aanvraag' }, 400)
+  if (kiesAppProvider(env, { userId, email }) !== 'mollie') return json({ provider: 'stripe' })
+  const plan = body?.plan === 'maand' ? 'maand' : body?.had_trial ? 'jaar_zonder_proef' : 'jaar'
+  const origin = new URL(request.url).origin
+  const start = await mollieFunctie(env, 'start', {
+    plan,
+    bron: 'app',
+    email,
+    app_user_id: userId,
+    locale: body?.locale === 'en' ? 'en' : 'nl',
+    // app-terug.html stuurt door naar gymlads://checkout-succes?start=...
+    terug_url: `${origin}/app-terug?provider=mollie`,
+  })
+  return json({ provider: 'mollie', url: start.url, start_id: start.start_id })
+}
+
 async function mollieFunctie(env, pad, body, metGeheim = true) {
   const response = await fetch(`${env.MOLLIE_FUNCTION_URL.replace(/\/$/, '')}/${pad}`, {
     method: 'POST',
@@ -1014,6 +1058,7 @@ function health(env) {
     stripeWebhookConfigured: Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET),
     mollieConfigured: mollieKlaar(env),
     mollieAandeel: mollieKlaar(env) ? mollieAandeel(env) : 0,
+    mollieAandeelApp: mollieKlaar(env) ? mollieAandeelApp(env) : 0,
   })
 }
 
@@ -1028,6 +1073,10 @@ export async function onRequest({ request, env, waitUntil }) {
         return health(env)
       case 'GET /api/betaalprovider':
         return betaalProvider(request, env)
+      case 'POST /api/app-betaalprovider':
+        return await appBetaalprovider(request, env)
+      case 'POST /api/app-betalen':
+        return await appBetalen(request, env)
       case 'POST /api/create-checkout-session':
         return await createCheckoutSession(request, env, opAchtergrond)
       case 'GET /api/train-samen':
