@@ -163,8 +163,6 @@ export const MOLLIE = {
   kop: `Probeer 7 dagen voor ${PROEF_BEDRAG}`,
   sub: `Je eerste 7 dagen kosten ${PROEF_BEDRAG}. Opzeggen kan altijd.`,
   knop: `PROBEER 7 DAGEN VOOR ${PROEF_BEDRAG}`,
-  stapVandaag: `vandaag betaal je ${PROEF_BEDRAG}`,
-  stapOpzeggen: 'Niet tevreden? Zeg op vóór dag 7 en je betaalt verder\u00a0niets',
   emailLabel: 'Je e-mailadres (hiermee log je in de app in)',
   emailFout: 'Vul een geldig e-mailadres in, bijvoorbeeld naam@gmail.com.',
   faqProef: `Kies je het jaarabonnement, dan probeer je Gymlads 7 dagen voor ${PROEF_BEDRAG}. Die ${PROEF_BEDRAG} betaal je vandaag. Zeg je op tijdens je proef, dan betaal je verder niks. Zeg je niet op, dan betaal je na 7 dagen €99,99 voor een jaar.`,

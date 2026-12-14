@@ -231,28 +231,29 @@ function BetaalblokEenPlan(props: BlokProps) {
           EEN_PLAN.knop
         )}
       </button>
-      {/* Drie stappen onder de knop i.p.v. de kleine tekst (Roel 7-12, mockup v15) */}
-      <div className="paywall__stappen">
-        <div className="paywall__stap">
-          <span className="paywall__stap-bol paywall__stap-bol--vol" aria-hidden="true" />
-          <span>
-            {/* Eerste regel nooit afbreken (Roel 7-12: op iPhone stond "Vul je" alleen) */}
-            <span className="paywall__stap-heel">Vul je betaalgegevens in,</span>
-            <br />
-            {mollie ? MOLLIE.stapVandaag : 'vandaag betaal je €0'}
-          </span>
+      {/* Drie stappen onder de knop i.p.v. de kleine tekst (Roel 7-12, mockup v15).
+          Bij de €1-proef (Mollie) niet: Roel 14-12 "de stappen mogen eraf". */}
+      {!mollie && (
+        <div className="paywall__stappen">
+          <div className="paywall__stap">
+            <span className="paywall__stap-bol paywall__stap-bol--vol" aria-hidden="true" />
+            <span>
+              {/* Eerste regel nooit afbreken (Roel 7-12: op iPhone stond "Vul je" alleen) */}
+              <span className="paywall__stap-heel">Vul je betaalgegevens in,</span>
+              <br />
+              vandaag betaal je €0
+            </span>
+          </div>
+          <div className="paywall__stap">
+            <span className="paywall__stap-bol" aria-hidden="true" />
+            <span>Ontvang volledige toegang tot jouw persoonlijke{'\u00a0'}plan</span>
+          </div>
+          <div className="paywall__stap">
+            <span className="paywall__stap-bol" aria-hidden="true" />
+            <span>Niet tevreden? Zeg op vóór dag 7 en je betaalt{'\u00a0'}niets</span>
+          </div>
         </div>
-        <div className="paywall__stap">
-          <span className="paywall__stap-bol" aria-hidden="true" />
-          <span>Ontvang volledige toegang tot jouw persoonlijke{'\u00a0'}plan</span>
-        </div>
-        <div className="paywall__stap">
-          <span className="paywall__stap-bol" aria-hidden="true" />
-          <span>
-            {mollie ? MOLLIE.stapOpzeggen : <>Niet tevreden? Zeg op vóór dag 7 en je betaalt{'\u00a0'}niets</>}
-          </span>
-        </div>
-      </div>
+      )}
       <PaymentLogos />
     </section>
   )
