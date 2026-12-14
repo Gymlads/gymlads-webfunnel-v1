@@ -25,3 +25,4 @@ Zonder `test=1` negeert de server `betaal`.
 
 ## Let op
 Cloudflare leest nieuwe of gewijzigde variabelen pas bij de volgende deploy (Production en Preview hebben elk hun eigen lijst).
+Stand 14-12-2026: Preview en Production hebben `MOLLIE_FUNCTION_URL` + `MOLLIE_GEHEIM`, maar geen `MOLLIE_AANDEEL` (dus 0%).
