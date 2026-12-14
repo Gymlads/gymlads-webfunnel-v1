@@ -248,7 +248,9 @@ function BetaalblokEenPlan(props: BlokProps) {
         </div>
         <div className="paywall__stap">
           <span className="paywall__stap-bol" aria-hidden="true" />
-          <span>Niet tevreden? Zeg op vóór dag 7 en je betaalt{'\u00a0'}niets</span>
+          <span>
+            {mollie ? MOLLIE.stapOpzeggen : <>Niet tevreden? Zeg op vóór dag 7 en je betaalt{'\u00a0'}niets</>}
+          </span>
         </div>
       </div>
       <PaymentLogos />
