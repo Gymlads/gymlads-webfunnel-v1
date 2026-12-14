@@ -618,6 +618,8 @@ async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissio
     bron: 'web',
     email,
     quiz,
+    // Precies wat anders op de Stripe-checkout staat: n8n verwerkt Mollie zo als een Stripe-checkout
+    stripe_metadata: enrichedMetadata,
     abonnement_meta: abonnementMetadata,
     ts_code: abonnementMetadata.ts_code ?? null,
     locale: 'nl',
