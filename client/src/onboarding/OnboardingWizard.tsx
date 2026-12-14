@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createCheckoutSession, saveLead } from '../api'
+import { createCheckoutSession, haalBetaalProvider, saveLead, type BetaalProvider } from '../api'
+import { isGeldigEmail } from './EmailStap'
+import { MOLLIE } from './paywallInhoud'
 import { storePendingCheckout } from './CheckoutResult'
 import {
   HOME_EQUIPMENT,
@@ -155,6 +157,9 @@ export default function OnboardingWizard() {
   const [herinneringen, setHerinneringen] = useState(terug?.herinneringen ?? false)
   const [checkoutFout, setCheckoutFout] = useState<{ positie: CtaPositie; tekst: string } | null>(null)
   const [checkoutBezig, setCheckoutBezig] = useState<CtaPositie | null>(null)
+  // Betaalpartij (Stripe of Mollie), vast per funnel-sessie; bij twijfel Stripe
+  const [provider, setProvider] = useState<BetaalProvider>('stripe')
+  const [emailFout, setEmailFout] = useState<string | null>(null)
   const [plan, setPlan] = useState<Plan>(STANDAARD_PLAN)
   const [pressedOption, setPressedOption] = useState<string | null>(null)
   const [startWijzigen, setStartWijzigen] = useState(false)
@@ -309,8 +314,24 @@ export default function OnboardingWizard() {
   const dagenTeller = (gekozen: number, nodig: number) => `${gekozen}/${nodig}`
   const hasNoHomeEquipment = HOME_EQUIPMENT.every((item) => !data[item.key])
 
+  useEffect(() => {
+    if (stepId !== 'paywall') return
+    let weg = false
+    haalBetaalProvider().then((p) => {
+      if (!weg) setProvider(p)
+    })
+    return () => {
+      weg = true
+    }
+  }, [stepId])
+
   async function handleCheckout(positie: CtaPositie) {
     if (checkoutBezig) return
+    // Mollie vraagt zelf geen e-mailadres: dan moet het hier ingevuld zijn
+    if (provider === 'mollie' && !isGeldigEmail(email)) {
+      setEmailFout(MOLLIE.emailFout)
+      return
+    }
     const start = performance.now()
     // Direct laten zien dat er iets gebeurt (spinner + "Even geduld…")
     setCheckoutFout(null)
@@ -319,7 +340,7 @@ export default function OnboardingWizard() {
     meetStap('betaalknop', undefined, data)
     bewaarAntwoorden(data, email, herinneringen)
     try {
-      const result = await createCheckoutSession(data, email, plan)
+      const result = await createCheckoutSession(data, email.trim().toLowerCase() || undefined, plan)
 
       if (result.demo) {
         storePendingCheckout(data, result.submissionId ?? crypto.randomUUID())
@@ -1174,6 +1195,13 @@ export default function OnboardingWizard() {
             fout={checkoutFout}
             plan={plan}
             onKiesPlan={kiesPlan}
+            provider={provider}
+            email={email}
+            onEmail={(waarde) => {
+              setEmail(waarde)
+              if (emailFout) setEmailFout(null)
+            }}
+            emailFout={emailFout}
           />
         </OnboardingLayout>
       )

@@ -5,6 +5,41 @@ import { meetKoppeling } from './analytics/meten'
 import { octanistSessie } from './analytics/octanist'
 import { huidigeRef } from './trainSamen'
 
+export type BetaalProvider = 'stripe' | 'mollie'
+
+/**
+ * Testlink-keuze ?betaal=mollie of ?betaal=stripe (alleen samen met ?test=1, de server
+ * controleert dat). Blijft bewaard tot ?betaal=auto.
+ */
+export function betaalWens(): BetaalProvider | undefined {
+  try {
+    const uitLink = new URLSearchParams(window.location.search).get('betaal')
+    if (uitLink === 'auto') localStorage.removeItem('gl_betaal')
+    else if (uitLink === 'mollie' || uitLink === 'stripe') localStorage.setItem('gl_betaal', uitLink)
+    const w = localStorage.getItem('gl_betaal')
+    return w === 'mollie' || w === 'stripe' ? w : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Via welke betaalpartij gaat deze bezoeker (vast per funnel-sessie)? Bij twijfel: Stripe. */
+export async function haalBetaalProvider(): Promise<BetaalProvider> {
+  try {
+    const m = meetKoppeling()
+    const q = new URLSearchParams()
+    if (m?.sessie) q.set('sessie', m.sessie)
+    if (m?.test) q.set('test', '1')
+    const wens = betaalWens()
+    if (wens) q.set('betaal', wens)
+    const response = await fetch(`/api/betaalprovider?${q}`)
+    const result = (await response.json()) as { provider?: string }
+    return result.provider === 'mollie' ? 'mollie' : 'stripe'
+  } catch {
+    return 'stripe'
+  }
+}
+
 export interface CheckoutResponse {
   url?: string
   demo?: boolean
@@ -48,6 +83,8 @@ export async function createCheckoutSession(
     octanist: octanistSessie(),
     // Train samen: code uit de persoonlijke link (de server controleert hem)
     ts_code: huidigeRef() ?? undefined,
+    // Testlink: betaalpartij afdwingen (server negeert dit zonder ?test=1)
+    betaal: betaalWens(),
   })
   const maxAttempts = 2
 
@@ -97,6 +134,9 @@ export interface CheckoutRedeemResponse {
   demo: boolean
   /** Staat er een upsell klaar in Stripe (STRIPE_PRICE_ID_UPSELL)? */
   upsell?: boolean
+  /** Alleen bij Mollie: open / betaald / mislukt / verlopen / geannuleerd */
+  status?: string
+  provider?: BetaalProvider
 }
 
 /** Upsell met één klik: rekent af met de betaalmethode van de net gestarte proef. */
@@ -113,8 +153,13 @@ export async function koopUpsell(sessionId: string): Promise<void> {
 
 export async function fetchCheckoutRedeem(
   sessionId: string | null,
+  mollieStart?: string | null,
 ): Promise<CheckoutRedeemResponse> {
-  const query = sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : ''
+  const query = mollieStart
+    ? `?start=${encodeURIComponent(mollieStart)}`
+    : sessionId
+      ? `?session_id=${encodeURIComponent(sessionId)}`
+      : ''
   const response = await fetch(`/api/checkout-redeem${query}`)
   const result = await parseJsonResponse<CheckoutRedeemResponse & { error?: string }>(response)
 

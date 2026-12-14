@@ -327,6 +327,57 @@ async function meet(request, waitUntil) {
   return new Response(null, { status: 204 })
 }
 
+
+// ---------- Mollie naast Stripe (plan van aanpak Mollie, Roel 14-12-2026) ----------
+// MOLLIE_AANDEEL = percentage bezoekers dat via Mollie betaalt (0 = iedereen Stripe).
+// De keuze hangt aan de funnel-sessie, dus één bezoeker ziet steeds hetzelfde.
+// Testlink: ?test=1&betaal=mollie (of betaal=stripe) dwingt de keuze af.
+// MOLLIE_FUNCTION_URL = https://<project>.supabase.co/functions/v1/mollie, MOLLIE_GEHEIM = zelfde
+// geheim als in de Edge Function. Zonder die twee: altijd Stripe.
+function mollieKlaar(env) {
+  return Boolean(env.MOLLIE_FUNCTION_URL && env.MOLLIE_GEHEIM)
+}
+function mollieAandeel(env) {
+  const n = Number(env.MOLLIE_AANDEEL ?? 0)
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 0
+}
+function emmer(tekst) {
+  let h = 2166136261
+  for (let i = 0; i < tekst.length; i++) {
+    h ^= tekst.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return (h >>> 0) % 100
+}
+export function kiesProvider(env, { sessie, test, wens }) {
+  if (!mollieKlaar(env)) return 'stripe'
+  if (test && (wens === 'mollie' || wens === 'stripe')) return wens
+  const aandeel = mollieAandeel(env)
+  if (aandeel <= 0) return 'stripe'
+  if (aandeel >= 100) return 'mollie'
+  return typeof sessie === 'string' && UUID.test(sessie) && emmer(sessie) < aandeel ? 'mollie' : 'stripe'
+}
+function betaalProvider(request, env) {
+  const url = new URL(request.url)
+  return json({
+    provider: kiesProvider(env, {
+      sessie: url.searchParams.get('sessie'),
+      test: url.searchParams.get('test') === '1',
+      wens: url.searchParams.get('betaal'),
+    }),
+  })
+}
+async function mollieFunctie(env, pad, body, metGeheim = true) {
+  const response = await fetch(`${env.MOLLIE_FUNCTION_URL.replace(/\/$/, '')}/${pad}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(metGeheim ? { 'x-mollie-geheim': env.MOLLIE_GEHEIM } : {}) },
+    body: JSON.stringify(body),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(`mollie/${pad} ${response.status}: ${data?.error ?? ''}`)
+  return data
+}
+
 async function createCheckoutSession(request, env, waitUntil) {
   const body = await request.json().catch(() => null)
   const metadata = body?.metadata
@@ -348,12 +399,15 @@ async function createCheckoutSession(request, env, waitUntil) {
     funnel_host: FUNNEL_HOST,
   })
 
-  if (!stripe || !env.STRIPE_PRICE_ID) {
+  const meting0 = body?.meting && typeof body.meting === 'object' ? body.meting : null
+  const provider = kiesProvider(env, { sessie: meting0?.sessie, test: meting0?.test === true, wens: body?.betaal })
+
+  if (provider === 'stripe' && (!stripe || !env.STRIPE_PRICE_ID)) {
     return json({ demo: true, submissionId, skipTrial, plan })
   }
   // Nooit stil de jaarprijs rekenen als iemand maand koos
   const priceId = plan === 'maand' ? env.STRIPE_PRICE_ID_MAAND : env.STRIPE_PRICE_ID
-  if (!priceId) {
+  if (provider === 'stripe' && !priceId) {
     console.error('[checkout] STRIPE_PRICE_ID_MAAND ontbreekt')
     return json({ error: 'Dit abonnement is nu niet beschikbaar' }, 503)
   }
@@ -407,7 +461,10 @@ async function createCheckoutSession(request, env, waitUntil) {
       p_code: tsAanvraag,
       p_email: geldigEmail(body?.email) ?? null,
     })
-    if (check?.geldig && typeof check.stripe_coupon_id === 'string' && check.stripe_coupon_id) {
+    if (provider === 'mollie' && check?.geldig) {
+      // Mollie kent geen kortingsbonnen: de Edge Function rekent het eerste jaar €49,99
+      abonnementMetadata.ts_code = tsAanvraag
+    } else if (check?.geldig && typeof check.stripe_coupon_id === 'string' && check.stripe_coupon_id) {
       tsKorting = check.stripe_coupon_id
       abonnementMetadata.ts_code = tsAanvraag
     } else {
@@ -416,6 +473,11 @@ async function createCheckoutSession(request, env, waitUntil) {
   }
 
   const clientUrl = resolveClientUrl(request, env, body?.clientOrigin)
+
+  if (provider === 'mollie') {
+    return await mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissionId, enrichedMetadata, abonnementMetadata, doel, sessieId, herkomst, meting, clientUrl })
+  }
+
   // E-mail uit de e-mailstap: op de betaalpagina al ingevuld. Bewust GEEN
   // client_reference_id: n8n en Tracklution zien een web-checkout dan als app-checkout.
   const customerEmail = geldigEmail(body?.email)
@@ -497,6 +559,57 @@ async function createCheckoutSession(request, env, waitUntil) {
   )
 
   return json({ url: session.url, submissionId, skipTrial, plan, trainSamen: Boolean(tsKorting) })
+}
+
+// Mollie: de betaalpagina komt van de Edge Function "mollie". Mollie vraagt zelf geen
+// e-mailadres, dus dat komt van de paywall (verplicht). De quiz-antwoorden gaan in
+// dezelfde vorm als bij Stripe naar n8n, maar pas na betalen (door de Edge Function).
+async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissionId, enrichedMetadata, abonnementMetadata, doel, sessieId, herkomst, meting, clientUrl }) {
+  const email = geldigEmail(body?.email)
+  if (!email) return json({ error: 'Vul je e-mailadres in', veld: 'email' }, 400)
+  const molliePlan = plan === 'maand' ? 'maand' : skipTrial ? 'jaar_zonder_proef' : 'jaar'
+  const quiz = buildN8nPayloadFromMetadata(enrichedMetadata, { email, subscribedInt: 1 })
+  const start = await mollieFunctie(env, 'start', {
+    plan: molliePlan,
+    bron: 'web',
+    email,
+    quiz,
+    abonnement_meta: abonnementMetadata,
+    ts_code: abonnementMetadata.ts_code ?? null,
+    locale: 'nl',
+    terug_url: `${clientUrl}/checkout/success?provider=mollie&plan=${plan}`,
+  })
+  const checkoutId = `mollie:${start.start_id}`
+  if (doel) {
+    waitUntil(
+      supabaseRpc('web_doel_bewaren', {
+        p_email: email,
+        p_soort: doel.soort,
+        p_exercise_naam: doel.oefening,
+        p_startwaarde: doel.start,
+        p_doelwaarde: doel.doel,
+        p_checkout: checkoutId,
+      }).catch((error) => console.error('[doel]', error)),
+    )
+  }
+  if (sessieId) {
+    waitUntil(
+      supabaseRpc('log_web_checkout', { p_sessie: sessieId, p_checkout: checkoutId })
+        .catch((error) => console.error('[meten] checkout:', error)),
+    )
+  }
+  waitUntil(
+    supabaseRpc('log_web_checkout_herkomst', {
+      p_checkout: checkoutId,
+      p_sessie: sessieId,
+      p_doelgroep: herkomst?.dg ?? null,
+      p_utm_campaign: abonnementMetadata.utm_campaign ?? null,
+      p_utm_content: abonnementMetadata.utm_content ?? null,
+      p_utm_id: abonnementMetadata.utm_id ?? null,
+      p_test: meting?.test === true,
+    }).catch((error) => console.error('[meten] herkomst:', error)),
+  )
+  return json({ url: start.url, submissionId, skipTrial, plan, provider: 'mollie', trainSamen: Boolean(abonnementMetadata.ts_code) })
 }
 
 // E-mailadres + antwoorden uit de e-mailstap bewaren als lead (Supabase-functie
@@ -655,6 +768,24 @@ async function checkoutRedeem(request, env, waitUntil) {
   const sessionId = url.searchParams.get('session_id') || ''
   const stripe = getStripe(env)
   const redeemBase = (env.REDEEM_URL || `${url.origin}/redeem`).replace(/\/$/, '')
+
+  // Mollie: terug met ?start=<uuid>. Status en e-mail komen van de Edge Function.
+  const startId = url.searchParams.get('start') || ''
+  if (UUID.test(startId) && mollieKlaar(env)) {
+    const st = await mollieFunctie(env, 'status', { start: startId }, false)
+    const params = new URLSearchParams({ start: startId })
+    if (st.email) params.set('email', st.email)
+    return json({
+      redeemUrl: `${redeemBase}?${params}`,
+      qrDataUrl: '',
+      email: st.email ?? null,
+      demo: false,
+      provider: 'mollie',
+      status: st.status,
+      // Upsell met één klik bestaat bij Mollie nog niet (fase 2)
+      upsell: false,
+    })
+  }
 
   if (!stripe || !sessionId) {
     return json({ redeemUrl: `${redeemBase}?demo=1`, qrDataUrl: '', email: null, demo: true })
@@ -881,6 +1012,8 @@ function health(env) {
     // Staat de oude kortingsbon nog in Cloudflare? Wordt niet meer gebruikt; mag weg.
     oudeCouponIngesteld: Boolean(env.STRIPE_COUPON_ID),
     stripeWebhookConfigured: Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET),
+    mollieConfigured: mollieKlaar(env),
+    mollieAandeel: mollieKlaar(env) ? mollieAandeel(env) : 0,
   })
 }
 
@@ -893,6 +1026,8 @@ export async function onRequest({ request, env, waitUntil }) {
     switch (route) {
       case 'GET /api/health':
         return health(env)
+      case 'GET /api/betaalprovider':
+        return betaalProvider(request, env)
       case 'POST /api/create-checkout-session':
         return await createCheckoutSession(request, env, opAchtergrond)
       case 'GET /api/train-samen':

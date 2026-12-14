@@ -154,6 +154,23 @@ export const FAQ_VERSCHIL =
   `Met het jaarabonnement probeer je Gymlads eerst 7 dagen ${BETAALDE_PROEF ? `voor ${PROEF_BEDRAG}` : 'gratis'}, en betaal je daarna €99,99 per jaar. Dat is €8,33 per maand. Met het maandabonnement betaal je €17,99 per maand, zonder proefperiode, en zeg je elke maand op.`
 
 /**
+ * Teksten voor bezoekers die via Mollie betalen (MOLLIE_AANDEEL in Cloudflare, Roel 14-12-2026).
+ * Bij Mollie start de proef met €1 (Roel 14-12): Mollie toont pas vanaf €0,02 alle
+ * betaalmethodes (ook Bancontact), en dan is €1 eerlijker uit te leggen dan €0,02.
+ * Mollie vraagt zelf geen e-mailadres, daarom staat er een e-mailveld op de paywall.
+ */
+export const MOLLIE = {
+  kop: `Probeer 7 dagen voor ${PROEF_BEDRAG}`,
+  sub: `Je eerste 7 dagen kosten ${PROEF_BEDRAG}. Opzeggen kan altijd.`,
+  knop: `PROBEER 7 DAGEN VOOR ${PROEF_BEDRAG}`,
+  stapVandaag: `vandaag betaal je ${PROEF_BEDRAG}`,
+  emailLabel: 'Je e-mailadres (hiermee log je in de app in)',
+  emailFout: 'Vul een geldig e-mailadres in, bijvoorbeeld naam@gmail.com.',
+  faqProef: `Kies je het jaarabonnement, dan probeer je Gymlads 7 dagen voor ${PROEF_BEDRAG}. Die ${PROEF_BEDRAG} betaal je vandaag. Zeg je op tijdens je proef, dan betaal je verder niks. Zeg je niet op, dan betaal je na 7 dagen €99,99 voor een jaar.`,
+  faqVerschil: `Met het jaarabonnement probeer je Gymlads eerst 7 dagen voor ${PROEF_BEDRAG}, en betaal je daarna €99,99 per jaar. Dat is €8,33 per maand. Met het maandabonnement betaal je €17,99 per maand, zonder proefperiode, en zeg je elke maand op.`,
+}
+
+/**
  * ⚠️ Logo's onder de knop: alleen methodes die echt aanstaan in Stripe.
  * Volgorde = volgorde van tonen.
  */

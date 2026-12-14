@@ -146,7 +146,49 @@ export function CheckoutSuccess() {
   // plan staat in de terug-URL van Stripe (functions/api: success_url)
   const [maand] = useState(() => new URLSearchParams(window.location.search).get('plan') === 'maand')
 
+  // Mollie: terug met ?provider=mollie&start=<id>. Mollie stuurt ook na een mislukte of
+  // afgebroken betaling hierheen, dus eerst de status vragen (zie functions/api checkoutRedeem).
+  const [mollieStart] = useState(() => {
+    const q = new URLSearchParams(window.location.search)
+    return q.get('provider') === 'mollie' ? q.get('start') : null
+  })
+  const [mollieBevestigd, setMollieBevestigd] = useState(!mollieStart)
+
   useEffect(() => {
+    if (!mollieStart) return
+    let poging = 0
+    let gestopt = false
+    const kijk = () => {
+      fetchCheckoutRedeem(null, mollieStart)
+        .then((result) => {
+          if (gestopt) return
+          if (result.status === 'betaald') {
+            if (result.email) {
+              setEmail(result.email)
+              setTracklutionContactInfo(result.email)
+            }
+            setMollieBevestigd(true)
+            return
+          }
+          // Open = bank nog bezig: even wachten (max. ~20 s), daarna als niet betaald behandelen
+          if (result.status === 'open' && poging++ < 10) {
+            setTimeout(kijk, 2000)
+            return
+          }
+          window.location.replace('/checkout/cancelled')
+        })
+        .catch(() => {
+          if (!gestopt && poging++ < 10) setTimeout(kijk, 2000)
+        })
+    }
+    kijk()
+    return () => {
+      gestopt = true
+    }
+  }, [mollieStart])
+
+  useEffect(() => {
+    if (!mollieBevestigd) return
     sessionStorage.removeItem(PENDING_CHECKOUT_KEY)
     wisAntwoorden()
 
@@ -156,6 +198,7 @@ export function CheckoutSuccess() {
       page_path: '/checkout/success',
       stripe_session_id: sessionId ?? undefined,
       plan: maand ? 'month' : 'year',
+      ...(mollieStart ? { provider: 'mollie' } : {}),
     })
 
     // E-mailadres uit de Stripe-sessie: tonen in stap 2 en doorgeven aan
@@ -173,7 +216,18 @@ export function CheckoutSuccess() {
         })
         .catch(() => {})
     }
-  }, [])
+  }, [mollieBevestigd])
+
+  if (!mollieBevestigd) {
+    return (
+      <OnboardingLayout centered checkoutSuccess>
+        <div className="bedankt">
+          <span className="paywall__spinner" aria-hidden="true" />
+          <h1 className="bedankt__titel">Even je betaling controleren…</h1>
+        </div>
+      </OnboardingLayout>
+    )
+  }
 
   if (sessionId && (upsell === 'aanbod' || upsell === 'bezig' || upsell === 'fout')) {
     return <UpsellScherm sessionId={sessionId} stand={upsell} setStand={setUpsell} />

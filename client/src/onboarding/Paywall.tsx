@@ -11,6 +11,7 @@ import {
   GOOGLE_PLAY_URL,
   FAQ_PROEF,
   FAQ_VERSCHIL,
+  MOLLIE,
   PLANNEN,
   PRIVACY_URL,
   type Plan,
@@ -41,13 +42,51 @@ interface PaywallProps {
   /** Gekozen plan; boven en onder delen dezelfde keuze. */
   plan: Plan
   onKiesPlan: (plan: Plan, positie: CtaPositie) => void
+  /** Betaalpartij van deze bezoeker. Mollie: €1-teksten en een e-mailveld. */
+  provider?: 'stripe' | 'mollie'
+  email?: string
+  onEmail?: (email: string) => void
+  /** Foutmelding bij het e-mailveld (alleen Mollie). */
+  emailFout?: string | null
+}
+
+/** E-mailveld op de paywall: alleen bij Mollie (die vraagt het zelf niet). */
+function MollieEmail({ positie, email, onEmail, emailFout }: BlokProps) {
+  const id = `paywall-email-${positie}`
+  return (
+    <div className="paywall__email">
+      <label className="email-stap__label" htmlFor={id}>
+        {MOLLIE.emailLabel}
+      </label>
+      <input
+        id={id}
+        className={`onboarding__text-input email-stap__input${emailFout ? ' email-stap__input--fout' : ''}`}
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        placeholder="jij@voorbeeld.nl"
+        value={email ?? ''}
+        onChange={(e) => onEmail?.(e.target.value)}
+        aria-invalid={emailFout ? true : undefined}
+      />
+      {emailFout && (
+        <p className="email-stap__fout" role="alert">
+          {emailFout}
+        </p>
+      )}
+    </div>
+  )
 }
 
 const PLAN_VOLGORDE: Plan[] = ['jaar', 'maand']
 
 // Plankeuze (Roel 26-10): twee kaarten onder elkaar, jaar bovenaan en standaard
 // gekozen. Knop en kleine tekst wisselen mee met de keuze.
-function BetaalblokKeuze({ positie, onCheckout, bezig, fout, plan, onKiesPlan }: PaywallProps & { positie: CtaPositie }) {
+function BetaalblokKeuze(props: PaywallProps & { positie: CtaPositie }) {
+  const { positie, onCheckout, bezig, fout, plan, onKiesPlan } = props
   const ditBlokBezig = bezig === positie
   const gekozen = PLANNEN[plan]
   return (
@@ -94,6 +133,7 @@ function BetaalblokKeuze({ positie, onCheckout, bezig, fout, plan, onKiesPlan }:
 
       <p className="paywall__smallprint">{gekozen.kleineTekst}</p>
 
+      {props.provider === 'mollie' && <MollieEmail {...props} />}
       {fout?.positie === positie && <div className="onboarding__error">{fout.tekst}</div>}
       <button
         type="button"
@@ -128,15 +168,17 @@ function Betaalblok(props: BlokProps) {
 // Oude opbouw terug (Roel 10-11, voorbeeld VOORSTEL-v7): één kop, één jaarplan, één knop.
 // Alleen tekst en opmaak: de knop roept dezelfde onCheckout aan als "GA VERDER" met
 // het jaar gekozen (plan staat standaard op 'jaar' en is hier niet te wisselen).
-function BetaalblokEenPlan({ positie, onCheckout, bezig, fout, plan }: BlokProps) {
+function BetaalblokEenPlan(props: BlokProps) {
+  const { positie, onCheckout, bezig, fout, plan, provider } = props
+  const mollie = provider === 'mollie'
   const ditBlokBezig = bezig === positie
   // Train samen: via de link van een maat korting op het eerste jaar
   const uitnodiging = useUitnodiging()
   const metKorting = uitnodiging ? eersteJaarPrijs(uitnodiging.kortingProcent) : null
   return (
     <section className="paywall__een" aria-label="Start je proefweek">
-      <h2 className="paywall__een-kop">{EEN_PLAN.kop}</h2>
-      <p className="paywall__een-sub">{EEN_PLAN.sub}</p>
+      <h2 className="paywall__een-kop">{mollie ? MOLLIE.kop : EEN_PLAN.kop}</h2>
+      <p className="paywall__een-sub">{mollie ? MOLLIE.sub : EEN_PLAN.sub}</p>
       <p className="paywall__een-score">
         <Sterren />
         <span>
@@ -167,6 +209,7 @@ function BetaalblokEenPlan({ positie, onCheckout, bezig, fout, plan }: BlokProps
         </p>
       </div>
 
+      {mollie && <MollieEmail {...props} />}
       {fout?.positie === positie && <div className="onboarding__error">{fout.tekst}</div>}
       <button
         type="button"
@@ -182,6 +225,8 @@ function BetaalblokEenPlan({ positie, onCheckout, bezig, fout, plan }: BlokProps
             <span className="paywall__spinner" aria-hidden="true" />
             Even geduld…
           </>
+        ) : mollie ? (
+          MOLLIE.knop
         ) : (
           EEN_PLAN.knop
         )}
@@ -194,7 +239,7 @@ function BetaalblokEenPlan({ positie, onCheckout, bezig, fout, plan }: BlokProps
             {/* Eerste regel nooit afbreken (Roel 7-12: op iPhone stond "Vul je" alleen) */}
             <span className="paywall__stap-heel">Vul je betaalgegevens in,</span>
             <br />
-            vandaag betaal je €0
+            {mollie ? MOLLIE.stapVandaag : 'vandaag betaal je €0'}
           </span>
         </div>
         <div className="paywall__stap">
@@ -345,7 +390,11 @@ export default function Paywall(props: PaywallProps) {
                 </button>
                 {open && (
                   <div id={`faq-${i}`} className="paywall__faq-a">
-                    {item.antwoord}
+                    {props.provider === 'mollie' && item.antwoord === FAQ_PROEF
+                      ? MOLLIE.faqProef
+                      : props.provider === 'mollie' && item.antwoord === FAQ_VERSCHIL
+                        ? MOLLIE.faqVerschil
+                        : item.antwoord}
                   </div>
                 )}
               </div>
