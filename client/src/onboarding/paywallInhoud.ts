@@ -177,7 +177,7 @@ export const MOLLIE = {
   // Zelfde teksten als de live Stripe-paywall, met €1 (Roel 15-12: "zoals die werkte, met de huidige teksten").
   kop: `Probeer vandaag voor ${PROEF_BEDRAG}`,
   // Basisflow 15-12 (betaalscherm 22, variant B2)
-  sub: 'Train 7 dagen met jouw persoonlijke plan. Opzeggen kan altijd.',
+  sub: 'Train 7 dagen met jouw persoonlijke plan. Gratis opzeggen tijdens je proefweek.',
   // Gewone schrijfwijze, zoals alle knoppen in de funnel (Roel 15-12: consistent)
   knop: `Probeer 7 dagen voor ${PROEF_BEDRAG}`,
   emailLabel: 'Je e-mailadres (hiermee log je in de app in)',
@@ -187,9 +187,9 @@ export const MOLLIE = {
   faqVerschilVraag: 'Wat is het verschil tussen de abonnementen?',
   // Paywall v14 (Roel 15-12): tweede blok onderaan
   onderKop: 'Kies jouw plan',
-  onderSub: `Train 7 dagen voor ${PROEF_BEDRAG} met jouw persoonlijke plan. Opzeggen kan altijd.`,
-  // Regel onder de knop (Mac-advies 15-12): bedrag volgt het gekozen plan
-  naKnop: (daarna: string) => `Vandaag ${PROEF_BEDRAG}. Na 7 dagen ${daarna}. Gratis opzeggen kan tijdens de eerste 7 dagen.`,
+  onderSub: `Train 7 dagen voor ${PROEF_BEDRAG} met jouw persoonlijke plan. Gratis opzeggen tijdens je proefweek.`,
+  // Korte regel onder de knop (Roel 15-12): prijs na de proef moet bij de knop zichtbaar blijven; bedrag volgt het gekozen plan
+  naKnop: (daarna: string) => `Daarna ${daarna}.`,
   faqVerschil: `Bij alle drie probeer je Gymlads eerst 7 dagen voor ${PROEF_BEDRAG}. Daarna betaal je €99,99 per jaar (€8,33 per maand), €39,99 per 3 maanden (€13,33 per maand) of €17,99 per maand. Hoe langer je kiest, hoe minder je per maand betaalt.`,
   faqOpzeggen: 'Dat doe je zelf in de app: Profiel > tandwiel (Instellingen) > Abonnement opzeggen. Mailen naar info@gymlads.nl kan ook. Zeg je op tijdens je proefweek, dan betaal je verder niks. Daarna loopt je abonnement tot het einde van de periode die je al betaald hebt.',
 }
@@ -268,7 +268,7 @@ export const MOLLIE_PLANNEN: ReadonlyArray<{
   regel: string
   perMaand: string
   perDag: string
-  /** Voor de regel onder de knop: 'Vandaag €1. Na 7 dagen <daarna>, tot je opzegt.' */
+  /** Voor de regel onder de knop: 'Daarna <daarna>.' */
   daarna: string
 }> = [
   { id: 'jaar', naam: 'Jaar', oud: '€ 215,88', regel: '€ 99,99 per jaar', perMaand: '€ 8,33', perDag: '€ 0,27 per dag', daarna: '€99,99 per jaar' },
