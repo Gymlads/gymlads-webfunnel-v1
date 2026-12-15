@@ -23,7 +23,7 @@ import OnboardingLayout from './components/OnboardingLayout'
 import NextButton from './components/NextButton'
 import OptionButton from './components/OptionButton'
 import { DoelAdvies, DoelStepper, DoelZoneBalk } from './components/DoelStepper'
-import { GewichtVak, leesGewicht } from './components/GewichtVraag'
+import { GewichtVak, LengteVak, leesGewicht, leesLengte } from './components/GewichtVraag'
 import {
   DOEL_OEFENINGEN,
   adviesTekst,
@@ -162,6 +162,7 @@ export default function OnboardingWizard() {
   const [pressedOption, setPressedOption] = useState<string | null>(null)
   const [startWijzigen, setStartWijzigen] = useState(false)
   const [gewichtTekst, setGewichtTekst] = useState(() => (terug?.data.gewicht ?? '').replace('.', ','))
+  const [lengteTekst, setLengteTekst] = useState(() => terug?.data.lengte ?? '')
   const opgewarmd = useRef(false)
 
   const { progress, steps, currentIndex } = useOnboardingSteps(data, stepId)
@@ -170,7 +171,8 @@ export default function OnboardingWizard() {
     trackOnboardingStepView(stepId, currentIndex, steps.length, progress)
     // Gewicht telt in het dashboard als de oude stap 'stats' (lengte/gewicht),
     // die staat al in trechter_web_stappen(); 'gewicht' zou de database negeren.
-    meetStap(stepId === 'gewicht' ? 'stats' : stepId, currentIndex >= 0 ? currentIndex + 1 : undefined, data)
+    // Lengte hoort bij hetzelfde 'stats'-blok en telt dus niet apart.
+    if (stepId !== 'lengte') meetStap(stepId === 'gewicht' ? 'stats' : stepId, currentIndex >= 0 ? currentIndex + 1 : undefined, data)
     if (stepId === 'laadscherm') pushGtmEvent('laadscherm_web_getoond')
     // EV (basisflow 15-12): eigen event; de trechter telt deze stap als 'email' (staat al in trechter_web_stappen)
     if (stepId === 'email') pushGtmEvent('email-question')
@@ -633,6 +635,40 @@ export default function OnboardingWizard() {
           <h1 className="onboarding__title">Hoeveel weeg je nu?</h1>
           <p className="onboarding__subtitle">Hiermee zet je coach je doel en caloriedoel klaar.</p>
           <GewichtVak waarde={gewichtTekst} onChange={setGewichtTekst} onKlaar={verder} />
+        </OnboardingLayout>
+      )
+    }
+
+    case 'lengte': {
+      // Lengte terug (Roel 15-12-2026): de app rekent met lengte + gewicht
+      // meteen het caloriedoel uit (Mifflin-St Jeor). Gaat mee als onboarding.lengte.
+      const cm = leesLengte(lengteTekst)
+      const verder = () => {
+        if (cm == null) return
+        navigateNext({ lengte: String(cm) })
+      }
+      return (
+        <OnboardingLayout
+          {...layoutProps}
+          footer={
+            <>
+              <button
+                type="button"
+                className="doel-onbekend"
+                onClick={() => {
+                  setLengteTekst('')
+                  navigateNext({ lengte: '' })
+                }}
+              >
+                Sla over
+              </button>
+              <NextButton label="Verder" disabled={cm == null} onClick={verder} />
+            </>
+          }
+        >
+          <h1 className="onboarding__title">Hoe lang ben je?</h1>
+          <p className="onboarding__subtitle">Zo rekent je coach meteen uit hoeveel calorieën je per dag nodig hebt.</p>
+          <LengteVak waarde={lengteTekst} onChange={setLengteTekst} onKlaar={verder} />
         </OnboardingLayout>
       )
     }

@@ -13,6 +13,7 @@ export type StepId =
   | 'doel-oefening'
   | 'doel-getal'
   | 'gewicht'
+  | 'lengte'
   | 'info-experience'
   | 'info-goals'
   | 'info-schedule'
@@ -137,7 +138,7 @@ export function doelAutomatisch(): boolean {
 // onboarding.gewicht mee (Stripe-metadata -> n8n); de app zet daarmee meteen
 // het kilo-doel en het caloriedoel klaar.
 function getDoelSteps(data: OnboardingData): StepId[] {
-  if (doelAutomatisch()) return ['gewicht']
+  if (doelAutomatisch()) return ['gewicht', 'lengte'] // lengte terug (Roel 15-12): kcal-doel klopt meteen
   switch (data.doel) {
     case 'Afvallen':
       return ['doel-getal']
