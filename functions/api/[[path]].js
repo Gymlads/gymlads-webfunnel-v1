@@ -855,8 +855,8 @@ async function checkoutRedeem(request, env, waitUntil) {
       demo: false,
       provider: 'mollie',
       status: st.status,
-      // Upsell met één klik bestaat bij Mollie nog niet (fase 2)
-      upsell: false,
+      // Voedingsschema met één klik: alleen als de Edge Function het aanbiedt (nieuwe versie, binnen 2 uur)
+      upsell: st.upsell === true,
     })
   }
 
@@ -920,6 +920,19 @@ async function betaalmethodeVanSessie(stripe, session) {
 
 async function upsell(request, env) {
   const body = await request.json().catch(() => null)
+  // Mollie: start-id van de bedankpagina. De Edge Function rekent af op de machtiging van de proef.
+  const startId = typeof body?.start === 'string' ? body.start : ''
+  if (UUID.test(startId) && mollieKlaar(env)) {
+    if (body?.direct_start !== true) return json({ error: 'Niet beschikbaar' }, 400)
+    try {
+      const r = await mollieFunctie(env, 'upsell', { start: startId, direct_start: true })
+      return json({ ok: true, alGekocht: r.alGekocht === true })
+    } catch (error) {
+      console.error('[upsell] mollie:', error.message)
+      const status = error.status === 410 ? 410 : 402
+      return json({ error: status === 410 ? 'Deze aanbieding is verlopen' : 'Betaling niet gelukt' }, status)
+    }
+  }
   const sessionId = typeof body?.session_id === 'string' ? body.session_id : ''
   const stripe = getStripe(env)
   const priceId = env.STRIPE_PRICE_ID_UPSELL

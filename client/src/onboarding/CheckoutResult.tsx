@@ -53,12 +53,12 @@ type UpsellStand = 'verborgen' | 'aanbod' | 'bezig' | 'gekocht' | 'fout'
  * van de proef, alleen als Stripe hem klaar heeft staan. Ja of nee brengt je
  * daarna naar de gewone bedankpagina.
  */
-function UpsellScherm({ sessionId, stand, setStand }: { sessionId: string; stand: UpsellStand; setStand: (s: UpsellStand) => void }) {
+function UpsellScherm({ sessionId, mollieStart, stand, setStand }: { sessionId: string; mollieStart?: string | null; stand: UpsellStand; setStand: (s: UpsellStand) => void }) {
   async function koop() {
     setStand('bezig')
     pushGtmEvent('upsell_klik', { page_path: '/checkout/success' })
     try {
-      await koopUpsell(sessionId)
+      await koopUpsell(sessionId, mollieStart)
       setStand('gekocht')
       pushGtmEvent('upsell_gekocht', { page_path: '/checkout/success' })
     } catch {
@@ -170,6 +170,8 @@ export function CheckoutSuccess() {
               setEmail(result.email)
               setTracklutionContactInfo(result.email)
             }
+            // Voedingsschema met één klik (Mollie, alleen als de Edge Function het aanbiedt)
+            if (result.upsell) setUpsell('aanbod')
             setMollieBevestigd(true)
             return
           }
@@ -232,8 +234,8 @@ export function CheckoutSuccess() {
     )
   }
 
-  if (sessionId && (upsell === 'aanbod' || upsell === 'bezig' || upsell === 'fout')) {
-    return <UpsellScherm sessionId={sessionId} stand={upsell} setStand={setUpsell} />
+  if ((sessionId || mollieStart) && (upsell === 'aanbod' || upsell === 'bezig' || upsell === 'fout')) {
+    return <UpsellScherm sessionId={sessionId ?? ''} mollieStart={mollieStart} stand={upsell} setStand={setUpsell} />
   }
 
   if (!nieuweBedankpagina()) {
