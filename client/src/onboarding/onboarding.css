@@ -3393,3 +3393,61 @@
   font-size: clamp(8.5px, 2.55vw, 11px);
   letter-spacing: -0.01em;
 }
+
+/* Roel 15-12 (TestFlight-test): grotere letters en meer ruimte op "Jouw plan staat klaar" */
+.bf-plan__labels {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.bf-plan__label {
+  padding: 4px 9px;
+  font-size: clamp(11px, 3.2vw, 13px);
+  letter-spacing: 0;
+}
+.bf-plan__week {
+  margin-bottom: 18px;
+}
+.bf-plan__dagnaam {
+  font-size: 0.82rem;
+}
+.bf-plan__eerste {
+  gap: 4px;
+  padding: 16px 18px;
+  margin-bottom: 22px;
+}
+.bf-plan__eerste-label {
+  font-size: 0.85rem;
+}
+.bf-plan__eerste-naam {
+  font-size: 1.3rem;
+}
+.bf-plan__eerste-details {
+  font-size: 0.92rem;
+}
+.bf-plan__kopje {
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+}
+.bf-plan__regels {
+  padding: 18px 16px;
+  gap: 18px;
+}
+.bf-plan__regel {
+  gap: 14px;
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+.bf-plan__regel strong {
+  margin-bottom: 2px;
+}
+.bf-plan__icoon {
+  width: 18px;
+  height: 18px;
+  padding: 6px;
+  border-radius: 8px;
+  margin-top: 0;
+}
+.bf-plan__eerste-details { font-size: 0.88rem; }
+.bf-plan__regels { padding: 16px; gap: 14px; }
+.bf-plan__regel { line-height: 1.35; }
