@@ -312,11 +312,6 @@ function BetaalblokEenPlan(props: BlokProps) {
           </div>
         </div>
       )}
-      {mollie && !uitnodiging && (
-        <p className="paywall__na-knop">
-          {MOLLIE.naKnop((MOLLIE_PLANNEN.find((p) => p.id === plan) ?? MOLLIE_PLANNEN[0]).daarna)}
-        </p>
-      )}
       <PaymentLogos kaal mollie={mollie} />
     </section>
   )
