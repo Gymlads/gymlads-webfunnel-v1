@@ -53,12 +53,12 @@ type UpsellStand = 'verborgen' | 'aanbod' | 'bezig' | 'gekocht' | 'fout'
  * van de proef, alleen als Stripe hem klaar heeft staan. Ja of nee brengt je
  * daarna naar de gewone bedankpagina.
  */
-function UpsellScherm({ sessionId, stand, setStand }: { sessionId: string; stand: UpsellStand; setStand: (s: UpsellStand) => void }) {
+function UpsellScherm({ sessionId, mollieStart, stand, setStand }: { sessionId: string; mollieStart?: string | null; stand: UpsellStand; setStand: (s: UpsellStand) => void }) {
   async function koop() {
     setStand('bezig')
     pushGtmEvent('upsell_klik', { page_path: '/checkout/success' })
     try {
-      await koopUpsell(sessionId)
+      await koopUpsell(sessionId, mollieStart)
       setStand('gekocht')
       pushGtmEvent('upsell_gekocht', { page_path: '/checkout/success' })
     } catch {
@@ -144,9 +144,56 @@ export function CheckoutSuccess() {
   const [sessionId] = useState(() => new URLSearchParams(window.location.search).get('session_id'))
   const [upsell, setUpsell] = useState<UpsellStand>('verborgen')
   // plan staat in de terug-URL van Stripe (functions/api: success_url)
-  const [maand] = useState(() => new URLSearchParams(window.location.search).get('plan') === 'maand')
+  const [planUitLink] = useState(() => new URLSearchParams(window.location.search).get('plan'))
+  const [viaMollie] = useState(() => new URLSearchParams(window.location.search).get('provider') === 'mollie')
+  // Stripe-maand start zonder proef; bij Mollie starten alle plannen met de €1-proef (basisflow 15-12).
+  const maand = planUitLink === 'maand' && !viaMollie
+
+  // Mollie: terug met ?provider=mollie&start=<id>. Mollie stuurt ook na een mislukte of
+  // afgebroken betaling hierheen, dus eerst de status vragen (zie functions/api checkoutRedeem).
+  const [mollieStart] = useState(() => {
+    const q = new URLSearchParams(window.location.search)
+    return q.get('provider') === 'mollie' ? q.get('start') : null
+  })
+  const [mollieBevestigd, setMollieBevestigd] = useState(!mollieStart)
 
   useEffect(() => {
+    if (!mollieStart) return
+    let poging = 0
+    let gestopt = false
+    const kijk = () => {
+      fetchCheckoutRedeem(null, mollieStart)
+        .then((result) => {
+          if (gestopt) return
+          if (result.status === 'betaald') {
+            if (result.email) {
+              setEmail(result.email)
+              setTracklutionContactInfo(result.email)
+            }
+            // Voedingsschema met één klik (Mollie, alleen als de Edge Function het aanbiedt)
+            if (result.upsell) setUpsell('aanbod')
+            setMollieBevestigd(true)
+            return
+          }
+          // Open = bank nog bezig: even wachten (max. ~20 s), daarna als niet betaald behandelen
+          if (result.status === 'open' && poging++ < 10) {
+            setTimeout(kijk, 2000)
+            return
+          }
+          window.location.replace('/checkout/cancelled')
+        })
+        .catch(() => {
+          if (!gestopt && poging++ < 10) setTimeout(kijk, 2000)
+        })
+    }
+    kijk()
+    return () => {
+      gestopt = true
+    }
+  }, [mollieStart])
+
+  useEffect(() => {
+    if (!mollieBevestigd) return
     sessionStorage.removeItem(PENDING_CHECKOUT_KEY)
     wisAntwoorden()
 
@@ -155,7 +202,8 @@ export function CheckoutSuccess() {
     pushGtmEvent('checkout_success', {
       page_path: '/checkout/success',
       stripe_session_id: sessionId ?? undefined,
-      plan: maand ? 'month' : 'year',
+      plan: planUitLink === 'maand' ? 'month' : planUitLink === 'kwartaal' ? 'quarter' : 'year',
+      ...(mollieStart ? { provider: 'mollie' } : {}),
     })
 
     // E-mailadres uit de Stripe-sessie: tonen in stap 2 en doorgeven aan
@@ -173,10 +221,21 @@ export function CheckoutSuccess() {
         })
         .catch(() => {})
     }
-  }, [])
+  }, [mollieBevestigd])
 
-  if (sessionId && (upsell === 'aanbod' || upsell === 'bezig' || upsell === 'fout')) {
-    return <UpsellScherm sessionId={sessionId} stand={upsell} setStand={setUpsell} />
+  if (!mollieBevestigd) {
+    return (
+      <OnboardingLayout centered checkoutSuccess>
+        <div className="bedankt">
+          <span className="paywall__spinner" aria-hidden="true" />
+          <h1 className="bedankt__titel">Even je betaling controleren…</h1>
+        </div>
+      </OnboardingLayout>
+    )
+  }
+
+  if ((sessionId || mollieStart) && (upsell === 'aanbod' || upsell === 'bezig' || upsell === 'fout')) {
+    return <UpsellScherm sessionId={sessionId ?? ''} mollieStart={mollieStart} stand={upsell} setStand={setUpsell} />
   }
 
   if (!nieuweBedankpagina()) {
@@ -250,7 +309,7 @@ export function CheckoutSuccess() {
         </span>
         <h1 className="bedankt__titel">{maand ? 'Je abonnement is gestart' : 'Je proef is gestart'}</h1>
         <p className="bedankt__sub">
-          Je antwoorden staan klaar in de app. Log in met het e-mailadres waarmee je net betaalde.
+          {viaMollie && !maand ? 'Je proefweek van €1 loopt. Je plan staat klaar in de app.' : 'Je antwoorden staan klaar in de app.'} Log in met het e-mailadres waarmee je net betaalde.
         </p>
 
         {upsell === 'gekocht' && <p className="checkout-upsell__gelukt">{UPSELL.gelukt}</p>}

@@ -58,8 +58,11 @@
   transition: background 0.15s, color 0.15s;
 }
 
-.onboarding__back:hover {
-  background: var(--surface-elevated);
+/* Alleen bij een echte muis: op iPhone bleef na een tik een grijs vakje staan (Roel 15-12) */
+@media (hover: hover) {
+  .onboarding__back:hover {
+    background: var(--surface-elevated);
+  }
 }
 
 .onboarding__back:active {
@@ -3047,13 +3050,20 @@
 .gewicht-vak__input {
   width: 3.6ch;
   min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 0;
   background: none;
   border: 0;
   outline: none;
   color: var(--text, #fff);
   font: inherit;
   font-size: 2.4rem;
-  font-weight: 900;
+  /* 800: 900 rechtop wordt niet geladen, iOS maakte er dan zelf vet van (breder) */
+  font-weight: 800;
   line-height: 1;
   text-align: right;
   caret-color: var(--accent, #ccff00);
@@ -3074,4 +3084,583 @@
   text-align: center;
   color: #ff9f43;
   font-size: 0.95rem;
+}
+
+/* ---------- Basisflow 15-12-2026: info 8/12/18, reviews, EV, plan klaar (21) ---------- */
+.bf-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.bf-info__sub {
+  margin: 0 0 28px;
+  max-width: 320px;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: #aeaeb2;
+  text-align: center;
+}
+.bf-staven {
+  width: 100%;
+  max-width: 300px;
+}
+.bf-staven__rij {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 170px;
+}
+.bf-staven__staaf {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: #3a3a3c;
+}
+.bf-staven__staaf--lime {
+  background: var(--accent, #ccff00);
+}
+.bf-staven__as {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: #8e8e93;
+}
+.bf-review {
+  margin: 4px 0 0;
+  max-width: 330px;
+  text-align: center;
+}
+.bf-review__sterren {
+  color: var(--accent, #ccff00);
+  font-size: 1.3rem;
+  letter-spacing: 6px;
+}
+.bf-review blockquote {
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #aeaeb2;
+}
+.bf-review__lime {
+  color: #ccff00;
+}
+.bf-review figcaption {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: #8e8e93;
+}
+.email-stap__input--lime {
+  border: 1.5px solid #ccff00;
+}
+.email-stap__klein {
+  margin: 12px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #8e8e93;
+  text-align: center;
+}
+.bf-plan {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.bf-plan__kop {
+  margin: 0 0 12px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-align: center;
+  color: #fff;
+}
+.bf-plan__labels {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.bf-plan__label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(204, 255, 0, 0.7);
+  background: rgba(204, 255, 0, 0.08);
+  color: #ccff00;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+.bf-plan__week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.bf-plan__dag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.bf-plan__blok {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: #2c2c2e;
+}
+.bf-plan__blok--aan {
+  background: #ccff00;
+}
+.bf-plan__dagnaam {
+  font-size: 0.7rem;
+  color: #8e8e93;
+}
+.bf-plan__eerste {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #ccff00;
+  color: #171719;
+  margin-bottom: 16px;
+}
+.bf-plan__eerste-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.bf-plan__eerste-naam {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.bf-plan__eerste-details {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.bf-plan__kopje {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8e8e93;
+}
+.bf-plan__regels {
+  list-style: none;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #2c2c2e;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bf-plan__regel {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+.bf-plan__regel strong {
+  display: block;
+  color: #fff;
+}
+.bf-plan__regel-tekst {
+  color: #aeaeb2;
+}
+.bf-plan__icoon {
+  flex: none;
+  margin-top: 1px;
+  padding: 3px;
+  box-sizing: content-box;
+  border-radius: 6px;
+  color: #ccff00;
+  background: rgba(204, 255, 0, 0.12);
+}
+
+/* Betaalscherm 22: 3 plannen (basisflow 15-12-2026, variant B2) */
+.mplan {
+  width: 100%;
+  margin: 4px 0 16px;
+  text-align: left;
+}
+.mplan__kopje {
+  display: block;
+  margin: 0 0 12px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8e8e93;
+}
+.mplan__lijst {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mplan__kaart {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 14px;
+  border-radius: 16px;
+  border: 1.5px solid #3a3a3c;
+  background: #1f1f21;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mplan__kaart--aan {
+  border: 2px solid #ccff00;
+  background: #1f220f;
+  padding: 13.5px 13.5px;
+}
+.mplan__badge {
+  position: absolute;
+  top: -11px;
+  left: 14px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #ccff00;
+  color: #171719;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mplan__bol {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #636366;
+  box-sizing: border-box;
+}
+.mplan__bol--aan {
+  border: 6px solid #ccff00;
+  background: #171719;
+}
+.mplan__links {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mplan__naam {
+  font-size: 1rem;
+  font-weight: 800;
+}
+.mplan__regel {
+  font-size: 0.8rem;
+  color: #aeaeb2;
+  white-space: nowrap;
+}
+.mplan__regel s {
+  color: #8e8e93;
+}
+.mplan__rechts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+.mplan__maand {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.mplan__maand small {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #aeaeb2;
+}
+.mplan__dag {
+  font-size: 0.75rem;
+  color: #8e8e93;
+}
+.bf-plan {
+  text-align: left;
+}
+.bf-plan__kop,
+.bf-plan__labels {
+  text-align: center;
+}
+.bf-plan__kopje {
+  align-self: flex-start;
+}
+/* 4 labels altijd op één regel, ook op 375 px (opdracht 21) */
+.bf-plan__labels {
+  gap: 3px;
+}
+.bf-plan__label {
+  flex-shrink: 0;
+  padding: 3px 5px;
+  font-size: clamp(8.5px, 2.55vw, 11px);
+  letter-spacing: -0.01em;
+}
+
+/* Roel 15-12 (TestFlight-test): grotere letters en meer ruimte op "Jouw plan staat klaar" */
+.bf-plan__labels {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.bf-plan__label {
+  padding: 4px 9px;
+  font-size: clamp(11px, 3.2vw, 13px);
+  letter-spacing: 0;
+}
+.bf-plan__week {
+  margin-bottom: 18px;
+}
+.bf-plan__dagnaam {
+  font-size: 0.82rem;
+}
+.bf-plan__eerste {
+  gap: 4px;
+  padding: 16px 18px;
+  margin-bottom: 22px;
+}
+.bf-plan__eerste-label {
+  font-size: 0.85rem;
+}
+.bf-plan__eerste-naam {
+  font-size: 1.3rem;
+}
+.bf-plan__eerste-details {
+  font-size: 0.92rem;
+}
+.bf-plan__kopje {
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+}
+.bf-plan__regels {
+  padding: 18px 16px;
+  gap: 18px;
+}
+.bf-plan__regel {
+  gap: 14px;
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+.bf-plan__regel strong {
+  margin-bottom: 2px;
+}
+.bf-plan__icoon {
+  width: 18px;
+  height: 18px;
+  padding: 6px;
+  border-radius: 8px;
+  margin-top: 0;
+}
+.bf-plan__eerste-details { font-size: 0.88rem; }
+.bf-plan__regels { padding: 16px; gap: 14px; }
+.bf-plan__regel { line-height: 1.35; }
+
+/* Roel 15-12: titel altijd vast bovenaan in de hele onboarding, daaronder van boven naar beneden.
+   Regel voor nieuwe schermen: geen verticaal centreren meer. */
+.onboarding__content--center,
+.onboarding__content--align-top {
+  justify-content: flex-start;
+  padding-top: 24px;
+}
+.onboarding__content--center > :first-child,
+.onboarding__content--align-top > :first-child {
+  margin-top: 0;
+}
+
+/* Roel 15-12: elke punt onder "Zo halen we je doel" in een eigen kaart */
+.bf-plan__regels {
+  padding: 0;
+  gap: 10px;
+  background: none;
+  border-radius: 0;
+}
+.bf-plan__regel {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #2c2c2e;
+  align-items: center;
+}
+/* Schermen zonder voortgangsbalk (info/review): titel op dezelfde hoogte als bij de vragen */
+.onboarding__header + .onboarding__content--center,
+.onboarding__header + .onboarding__content--align-top {
+  padding-top: 44px;
+}
+
+/* ==========================================================================
+   Eén set lettergroottes voor de hele funnel (Roel 15-12: "niet consistent").
+   Staat bewust onderaan zodat het de losse maten hierboven overschrijft.
+   Zelfde maten als de app-onboarding (onboarding-ui.tsx).
+   hero 32  – grote kop op doel / plan / betaalscherm
+   titel 22 – vraag- en sectiekoppen
+   kaart 17 – kop in een kaart
+   tekst 16 – antwoorden, lijstjes, reviews
+   sub 15   – grijze uitleg onder een kop
+   klein 14 – details, voetnoten
+   label 12 – HOOFDLETTER-labels
+   knop 17  – alle hoofdknoppen, gewone schrijfwijze
+   ========================================================================== */
+.onboarding {
+  --fs-hero: 32px;
+  --fs-titel: 22px;
+  --fs-kaart: 17px;
+  --fs-tekst: 16px;
+  --fs-sub: 15px;
+  --fs-klein: 14px;
+  --fs-label: 12px;
+  --fs-knop: 17px;
+}
+
+/* hero */
+.onboarding .paywall__een-kop,
+.onboarding .bf-plan__kop,
+.onboarding .doelscherm__titel {
+  font-size: var(--fs-hero);
+  font-weight: 800;
+  font-style: normal;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+.onboarding .paywall__social-getal {
+  font-size: var(--fs-hero);
+}
+
+/* titel */
+.onboarding .onboarding__title,
+.onboarding .paywall__h2,
+.onboarding .paywall__h2--groot,
+.onboarding .paywall__social-title {
+  font-size: var(--fs-titel);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+.onboarding .bf-plan__eerste-naam,
+.onboarding .doelscherm__doel-tekst {
+  font-size: var(--fs-titel);
+  font-weight: 800;
+  font-style: normal;
+}
+
+/* kaartkop */
+.onboarding .paywall__review-title,
+.onboarding .mplan__naam,
+.onboarding .bf-plan__regel strong {
+  font-size: var(--fs-kaart);
+}
+
+/* tekst */
+.onboarding .onboarding__option-label,
+.onboarding .paywall__checks li,
+.onboarding .paywall__review-text,
+.onboarding .paywall__faq-q,
+.onboarding .bf-plan__regel-tekst,
+.onboarding .doelscherm__tekst,
+.onboarding .bf-review blockquote {
+  font-size: var(--fs-tekst);
+}
+
+/* sub (grijs, nooit schuin) */
+.onboarding .onboarding__subtitle,
+.onboarding .bf-info__sub,
+.onboarding .paywall__een-sub,
+.onboarding .paywall__social-sub,
+.onboarding .doelscherm__sub {
+  font-size: var(--fs-sub);
+  font-style: normal;
+  line-height: 1.45;
+}
+
+/* klein */
+.onboarding .bf-plan__eerste-details,
+.onboarding .bf-plan__eerste-label,
+.onboarding .doelscherm__schatting,
+.onboarding .email-stap__klein,
+.onboarding .paywall__faq-meer,
+.onboarding .paywall__faq-a,
+.onboarding .paywall__een-score {
+  font-size: var(--fs-klein);
+}
+
+/* label */
+.onboarding .bf-plan__kopje,
+.onboarding .mplan__kopje,
+.onboarding .doelscherm__label,
+.onboarding .doelscherm__week {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* knoppen: overal even groot, gewone schrijfwijze */
+.onboarding .onboarding__btn,
+.onboarding .onboarding__paywall-cta .onboarding__btn,
+.onboarding .paywall__een-knop {
+  font-size: var(--fs-knop);
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* klein (vervolg): prijsregels, dagnamen, chips, bijschriften */
+.onboarding .mplan__regel,
+.onboarding .mplan__regel s,
+.onboarding .mplan__dag,
+.onboarding .bf-plan__dagnaam,
+.onboarding .bf-plan__label,
+.onboarding .bf-review figcaption,
+.onboarding .doel-onbekend {
+  font-size: var(--fs-klein);
+}
+.onboarding .mplan__maand {
+  font-size: var(--fs-kaart);
+}
+
+.onboarding .doelscherm__sub { text-align: center; }
+.onboarding .paywall__een-score { flex-wrap: wrap; }
+
+/* ---------- Paywall v14 (Roel 15-12): rustiger, één doorlopende pagina ---------- */
+.onboarding .paywall { gap: 40px; }
+.onboarding .paywall__logo { display: block; width: 40px; height: 40px; margin: 28px auto 22px; object-fit: contain; }
+.onboarding .paywall__een-sub { color: #a1a1a6; }
+.onboarding .paywall__een--onder .paywall__h2 { margin-bottom: 8px; }
+.onboarding .paywall__lijn { width: 100%; height: 1px; margin: 0; border: 0; background: #2c2c2e; }
+.onboarding .paywall__blok .paywall__checks { margin: 0; }
+.onboarding .paywall__leden-rij { display: flex; align-items: center; justify-content: center; gap: 10px; margin: -6px 0 6px; }
+.onboarding .paywall__leden-rij .paywall__leden { margin: 0; }
+.onboarding .paywall__leden-rij .paywall__leden img { width: 32px; height: 32px; margin-left: -8px; }
+.onboarding .paywall__leden-rij .paywall__leden img:first-child { margin-left: 0; }
+.onboarding .paywall__leden-tekst { margin: 0; font-size: var(--fs-klein); font-weight: 600; color: #fff; }
+.onboarding .paywall__leden-tekst strong { color: var(--accent); font-weight: 800; }
+.onboarding .paywall__leden-sub { margin: 0 0 18px; text-align: center; font-size: var(--fs-klein); color: #a1a1a6; }
+.onboarding .paywall__blok > .paywall__een-score { margin: 20px 0 0; }
+.onboarding .paywall__na-knop { margin: 12px 0 0; text-align: center; font-size: 13px; line-height: 1.4; color: #a1a1a6; }
+.onboarding .paywall__pm--kaal { margin-top: 12px; padding: 0; border: 0; background: none; }
+.onboarding .paywall__pm--kaal .paywall__pm-list { justify-content: center; }
+.onboarding .paywall__een-kop { text-wrap: balance; }
+.onboarding .paywall__pm-badge[aria-label="Bancontact"] { width: 56px; }
+
+/* Roel 15-12: USP-teksten op "Jouw plan staat klaar" kleiner (klein) */
+.onboarding .bf-plan__regel-tekst {
+  font-size: var(--fs-klein);
+  line-height: 1.35;
+}
+
+/* Roel 15-12: knop dichter bij de plannen (gat 42 -> 20 px), boven en onder */
+.onboarding .paywall__een .mplan { margin-bottom: 0; }
+.onboarding .paywall__een .mplan + button[data-cta-positie] { margin-top: 20px; }
+
+/* Roel 15-12: USP-koppen op "Jouw plan staat klaar" kleiner (15, vet) bij uitleg 14 */
+.onboarding .bf-plan__regel strong {
+  font-size: var(--fs-sub);
+  line-height: 1.3;
 }

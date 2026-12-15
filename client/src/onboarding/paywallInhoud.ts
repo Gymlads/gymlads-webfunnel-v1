@@ -8,7 +8,8 @@
  * (€17,99/maand, geen proef). Geen kortingsbon meer.
  * Rekensom: 12 × €17,99 = €215,88, jaar is 53,7% goedkoper, dus "Bespaar 50%" klopt.
  */
-export type Plan = 'jaar' | 'maand'
+/** Kwartaal alleen via Mollie (basisflow 15-12-2026). */
+export type Plan = 'jaar' | 'kwartaal' | 'maand'
 
 /**
  * Betaalde proefweek (Roel 29-10, advies Max): wie het jaar kiest, betaalt bij de
@@ -55,6 +56,17 @@ export const PLANNEN: Record<
     kleineTekst:
       `Vandaag betaal je ${BETAALDE_PROEF ? `${PROEF_BEDRAG} voor je proefweek` : '€0'}. Na 7 dagen betaal je €99,99 voor een jaar. Opzeggen kan altijd tijdens je proef. Na het eerste jaar is je abonnement maandelijks opzegbaar.`,
   },
+  // Alleen voor de volledigheid van het type: de Stripe-paywall toont kwartaal niet.
+  kwartaal: {
+    naam: 'Kwartaalabonnement',
+    label: null,
+    prijs: '€0,44',
+    prijsEenheid: '/ dag',
+    onderPrijs: '€39,99 per 3 maanden',
+    proef: null,
+    knop: 'GA VERDER',
+    kleineTekst: '',
+  },
   maand: {
     naam: 'Maandabonnement',
     label: null,
@@ -85,8 +97,9 @@ export const EEN_PLAN = {
   sub: BETAALDE_PROEF
     ? `Probeer Gymlads 7 dagen voor ${PROEF_BEDRAG}. Niet overtuigd dat dit je progressie versnelt? Annuleer en je betaalt niets meer.`
     : 'De eerste 7 dagen zijn gratis. Opzeggen kan altijd.',
-  score: '4.8/5.0',
-  workouts: '10.000+ workouts gemaakt',
+  // Echte App Store-score NL (15-12: 5,0), zelfde tekst als de app (laadscherm). Was '4.8/5.0' zonder bron.
+  score: '5,0 in de App Store',
+  workouts: '10.000+ workouts',
   badge: 'EINDEJAARSACTIE: BESPAAR 50%',
   // €99,99 / 365 = €0,27
   prijs: '€ 0,27',
@@ -154,9 +167,40 @@ export const FAQ_VERSCHIL =
   `Met het jaarabonnement probeer je Gymlads eerst 7 dagen ${BETAALDE_PROEF ? `voor ${PROEF_BEDRAG}` : 'gratis'}, en betaal je daarna €99,99 per jaar. Dat is €8,33 per maand. Met het maandabonnement betaal je €17,99 per maand, zonder proefperiode, en zeg je elke maand op.`
 
 /**
+ * Teksten voor bezoekers die via Mollie betalen (MOLLIE_AANDEEL in Cloudflare, Roel 14-12-2026).
+ * Bij Mollie start de proef met €1 (Roel 14-12): Mollie toont pas vanaf €0,02 alle
+ * betaalmethodes (ook Bancontact), en dan is €1 eerlijker uit te leggen dan €0,02.
+ * Mollie vraagt zelf geen e-mailadres. Is het al bekend (e-mailstap in de quiz), dan staat er
+ * geen e-mailveld op de paywall (Roel 15-12); anders nog wel, als vangnet.
+ */
+export const MOLLIE = {
+  // Zelfde teksten als de live Stripe-paywall, met €1 (Roel 15-12: "zoals die werkte, met de huidige teksten").
+  kop: `Probeer vandaag voor ${PROEF_BEDRAG}`,
+  // Basisflow 15-12 (betaalscherm 22, variant B2)
+  sub: 'Train 7 dagen met jouw persoonlijke plan. Gratis opzeggen tijdens je proefweek.',
+  // Gewone schrijfwijze, zoals alle knoppen in de funnel (Roel 15-12: consistent)
+  knop: `Probeer 7 dagen voor ${PROEF_BEDRAG}`,
+  emailLabel: 'Je e-mailadres (hiermee log je in de app in)',
+  emailFout: 'Vul een geldig e-mailadres in, bijvoorbeeld naam@gmail.com.',
+  // Basisflow 15-12: drie plannen, elk met een proefweek van €1 (feitelijk gelijk aan de Mollie-plannen).
+  faqProef: `Je probeert Gymlads 7 dagen voor ${PROEF_BEDRAG}, bij elk abonnement. Die ${PROEF_BEDRAG} betaal je vandaag. Zeg je op tijdens je proefweek, dan betaal je verder niks. Zeg je niet op, dan loopt na 7 dagen het abonnement dat je kiest: €99,99 per jaar, €39,99 per 3 maanden of €17,99 per maand.`,
+  faqVerschilVraag: 'Wat is het verschil tussen de abonnementen?',
+  // Paywall v14 (Roel 15-12): tweede blok onderaan
+  onderKop: 'Kies jouw plan',
+  onderSub: `Train 7 dagen voor ${PROEF_BEDRAG} met jouw persoonlijke plan. Gratis opzeggen tijdens je proefweek.`,
+  // Korte regel onder de knop (Roel 15-12): prijs na de proef moet bij de knop zichtbaar blijven; bedrag volgt het gekozen plan
+  naKnop: (daarna: string) => `Daarna ${daarna}.`,
+  faqVerschil: `Bij alle drie probeer je Gymlads eerst 7 dagen voor ${PROEF_BEDRAG}. Daarna betaal je €99,99 per jaar (€8,33 per maand), €39,99 per 3 maanden (€13,33 per maand) of €17,99 per maand. Hoe langer je kiest, hoe minder je per maand betaalt.`,
+  faqOpzeggen: 'Dat doe je zelf in de app: Profiel > tandwiel (Instellingen) > Abonnement opzeggen. Mailen naar info@gymlads.nl kan ook. Zeg je op tijdens je proefweek, dan betaal je verder niks. Daarna loopt je abonnement tot het einde van de periode die je al betaald hebt.',
+}
+
+/**
  * ⚠️ Logo's onder de knop: alleen methodes die echt aanstaan in Stripe.
  * Volgorde = volgorde van tonen.
  */
+/** Mollie bij de €1-start (API 15-12, sequenceType first): iDEAL, Bancontact, Apple Pay, kaart. Google Pay loopt bij Mollie via 'creditcard' en staat aan (Roel 15-12: Bancontact erbij voor België). */
+export const BETAALMETHODES_MOLLIE: Array<'ideal' | 'bancontact' | 'applepay' | 'googlepay' | 'visa' | 'mastercard'> = ['ideal', 'bancontact', 'applepay', 'googlepay', 'visa', 'mastercard']
+
 export const BETAALMETHODES: Array<'ideal' | 'applepay' | 'googlepay' | 'visa' | 'mastercard'> = [
   'ideal',
   'applepay',
@@ -211,3 +255,28 @@ export const VOORWAARDEN_URL = 'https://gymlads.nl/algemene-voorwaarden'
 export const PRIVACY_URL = 'https://gymlads.nl/privacy-policy'
 export const APP_STORE_URL = 'https://apps.apple.com/nl/app/gymlads/id6763741678'
 export const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.gymlads.app'
+
+/**
+ * Betaalscherm 22 met 3 plannen (basisflow 15-12-2026, variant B2). Alleen bij Mollie.
+ * Alle plannen: 7 dagen voor €1, daarna het bedrag. Bedragen moeten gelijk zijn aan de
+ * Edge Function mollie (PLANNEN: jaar 9999, kwartaal 3999, maand 1799).
+ */
+export const MOLLIE_PLANNEN: ReadonlyArray<{
+  id: Plan
+  naam: string
+  oud?: string
+  regel: string
+  perMaand: string
+  perDag: string
+  /** Voor de regel onder de knop: 'Daarna <daarna>.' */
+  daarna: string
+}> = [
+  { id: 'jaar', naam: 'Jaar', oud: '€ 215,88', regel: '€ 99,99 per jaar', perMaand: '€ 8,33', perDag: '€ 0,27 per dag', daarna: '€99,99 per jaar' },
+  { id: 'kwartaal', naam: 'Kwartaal', regel: '€ 39,99 per 3 maanden', perMaand: '€ 13,33', perDag: '€ 0,44 per dag', daarna: '€39,99 per 3 maanden' },
+  { id: 'maand', naam: 'Maand', regel: '€ 17,99 per maand', perMaand: '€ 17,99', perDag: '€ 0,59 per dag', daarna: '€17,99 per maand' },
+]
+
+/** Eindejaarsactie-badge + doorgestreept bedrag op de jaarkaart t/m 31-12-2026 (Nederlandse tijd). */
+export function eindejaarsactieLoopt(nu = new Date()): boolean {
+  return nu.getTime() < Date.parse('2027-01-01T00:00:00+01:00')
+}

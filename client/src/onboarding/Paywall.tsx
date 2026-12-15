@@ -1,3 +1,4 @@
+import { isGeldigEmail } from './EmailStap'
 import { useState } from 'react'
 import { Check, ChevronDown, Gift, Star } from 'lucide-react'
 import PaymentLogos from './components/PaymentLogos'
@@ -11,7 +12,10 @@ import {
   GOOGLE_PLAY_URL,
   FAQ_PROEF,
   FAQ_VERSCHIL,
+  MOLLIE,
   PLANNEN,
+  MOLLIE_PLANNEN,
+  eindejaarsactieLoopt,
   PRIVACY_URL,
   type Plan,
   REVIEWS,
@@ -41,13 +45,53 @@ interface PaywallProps {
   /** Gekozen plan; boven en onder delen dezelfde keuze. */
   plan: Plan
   onKiesPlan: (plan: Plan, positie: CtaPositie) => void
+  /** Betaalpartij van deze bezoeker. Mollie: €1-teksten en een e-mailveld. */
+  provider?: 'stripe' | 'mollie'
+  email?: string
+  onEmail?: (email: string) => void
+  /** Foutmelding bij het e-mailveld (alleen Mollie). */
+  emailFout?: string | null
+  /** Was het e-mailadres al bekend toen de paywall openging? Dan geen e-mailveld. */
+  emailVooraf?: boolean
+}
+
+/** E-mailveld op de paywall: alleen bij Mollie (die vraagt het zelf niet). */
+function MollieEmail({ positie, email, onEmail, emailFout }: BlokProps) {
+  const id = `paywall-email-${positie}`
+  return (
+    <div className="paywall__email">
+      <label className="email-stap__label" htmlFor={id}>
+        {MOLLIE.emailLabel}
+      </label>
+      <input
+        id={id}
+        className={`onboarding__text-input email-stap__input${emailFout ? ' email-stap__input--fout' : ''}`}
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        placeholder="jij@voorbeeld.nl"
+        value={email ?? ''}
+        onChange={(e) => onEmail?.(e.target.value)}
+        aria-invalid={emailFout ? true : undefined}
+      />
+      {emailFout && (
+        <p className="email-stap__fout" role="alert">
+          {emailFout}
+        </p>
+      )}
+    </div>
+  )
 }
 
 const PLAN_VOLGORDE: Plan[] = ['jaar', 'maand']
 
 // Plankeuze (Roel 26-10): twee kaarten onder elkaar, jaar bovenaan en standaard
 // gekozen. Knop en kleine tekst wisselen mee met de keuze.
-function BetaalblokKeuze({ positie, onCheckout, bezig, fout, plan, onKiesPlan }: PaywallProps & { positie: CtaPositie }) {
+function BetaalblokKeuze(props: PaywallProps & { positie: CtaPositie }) {
+  const { positie, onCheckout, bezig, fout, plan, onKiesPlan } = props
   const ditBlokBezig = bezig === positie
   const gekozen = PLANNEN[plan]
   return (
@@ -94,6 +138,7 @@ function BetaalblokKeuze({ positie, onCheckout, bezig, fout, plan, onKiesPlan }:
 
       <p className="paywall__smallprint">{gekozen.kleineTekst}</p>
 
+      {props.provider === 'mollie' && !props.emailVooraf && <MollieEmail {...props} />}
       {fout?.positie === positie && <div className="onboarding__error">{fout.tekst}</div>}
       <button
         type="button"
@@ -125,25 +170,79 @@ function Betaalblok(props: BlokProps) {
   return PAYWALL_VERSIE === 'een-plan' ? <BetaalblokEenPlan {...props} /> : <BetaalblokKeuze {...props} />
 }
 
+// Betaalscherm 22, basisflow 15-12-2026 (variant B2): drie plannen onder elkaar, jaar vooraf
+// gekozen. Hele kaart is klikbaar. Badge + doorgestreept bedrag alleen op jaar, t/m 31-12.
+function MolliePlannen({ plan, positie, onKiesPlan }: BlokProps) {
+  const actie = eindejaarsactieLoopt()
+  return (
+    <div className="mplan">
+      {positie === 'boven' && <span className="mplan__kopje">Kies je plan</span>}
+      <div className="mplan__lijst" role="radiogroup" aria-label="Kies je plan">
+        {MOLLIE_PLANNEN.map((p) => {
+          const aan = plan === p.id
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="radio"
+              aria-checked={aan}
+              data-plan={p.id}
+              className={`mplan__kaart${aan ? ' mplan__kaart--aan' : ''}`}
+              onClick={() => onKiesPlan(p.id, positie)}
+            >
+              {p.id === 'jaar' && actie && <span className="mplan__badge">{EEN_PLAN.badge}</span>}
+              <span className={`mplan__bol${aan ? ' mplan__bol--aan' : ''}`} aria-hidden="true" />
+              <span className="mplan__links">
+                <span className="mplan__naam">{p.naam}</span>
+                <span className="mplan__regel">
+                  {p.oud && actie && <s>{p.oud}</s>} {p.regel}
+                </span>
+              </span>
+              <span className="mplan__rechts">
+                <span className="mplan__maand">
+                  {p.perMaand}
+                  <small> /mnd</small>
+                </span>
+                <span className="mplan__dag">{p.perDag}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 // Oude opbouw terug (Roel 10-11, voorbeeld VOORSTEL-v7): één kop, één jaarplan, één knop.
 // Alleen tekst en opmaak: de knop roept dezelfde onCheckout aan als "GA VERDER" met
 // het jaar gekozen (plan staat standaard op 'jaar' en is hier niet te wisselen).
-function BetaalblokEenPlan({ positie, onCheckout, bezig, fout, plan }: BlokProps) {
+function BetaalblokEenPlan(props: BlokProps) {
+  const { positie, onCheckout, bezig, fout, plan, provider } = props
+  const mollie = provider === 'mollie'
   const ditBlokBezig = bezig === positie
   // Train samen: via de link van een maat korting op het eerste jaar
   const uitnodiging = useUitnodiging()
   const metKorting = uitnodiging ? eersteJaarPrijs(uitnodiging.kortingProcent) : null
   return (
-    <section className="paywall__een" aria-label="Start je proefweek">
-      <h2 className="paywall__een-kop">{EEN_PLAN.kop}</h2>
-      <p className="paywall__een-sub">{EEN_PLAN.sub}</p>
-      <p className="paywall__een-score">
-        <Sterren />
-        <span>
-          {EEN_PLAN.score} • {EEN_PLAN.workouts}
-        </span>
-      </p>
+    <section className={`paywall__een paywall__een--${positie}`} aria-label="Start je proefweek">
+      {positie === 'boven' ? (
+        <>
+          {/* Paywall v14 (Roel 15-12): klein logo bovenaan */}
+          <img src={vlagImage} alt="Gymlads" className="paywall__logo" width={40} height={40} />
+          <h2 className="paywall__een-kop">{mollie ? MOLLIE.kop : EEN_PLAN.kop}</h2>
+          <p className="paywall__een-sub">{mollie ? MOLLIE.sub : EEN_PLAN.sub}</p>
+          <ScoreRegel />
+        </>
+      ) : (
+        <>
+          <h2 className="paywall__h2 paywall__h2--groot">{MOLLIE.onderKop}</h2>
+          <p className="paywall__een-sub">{mollie ? MOLLIE.onderSub : EEN_PLAN.sub}</p>
+        </>
+      )}
 
+      {mollie && !uitnodiging ? (
+        <MolliePlannen {...props} />
+      ) : (
       <div className="paywall__een-plan" data-plan="jaar">
         <span className="paywall__een-badge">
           {uitnodiging
@@ -166,7 +265,9 @@ function BetaalblokEenPlan({ positie, onCheckout, bezig, fout, plan }: BlokProps
           )}
         </p>
       </div>
+      )}
 
+      {mollie && !props.emailVooraf && <MollieEmail {...props} />}
       {fout?.positie === positie && <div className="onboarding__error">{fout.tekst}</div>}
       <button
         type="button"
@@ -182,31 +283,36 @@ function BetaalblokEenPlan({ positie, onCheckout, bezig, fout, plan }: BlokProps
             <span className="paywall__spinner" aria-hidden="true" />
             Even geduld…
           </>
+        ) : mollie ? (
+          MOLLIE.knop
         ) : (
           EEN_PLAN.knop
         )}
       </button>
-      {/* Drie stappen onder de knop i.p.v. de kleine tekst (Roel 7-12, mockup v15) */}
-      <div className="paywall__stappen">
-        <div className="paywall__stap">
-          <span className="paywall__stap-bol paywall__stap-bol--vol" aria-hidden="true" />
-          <span>
-            {/* Eerste regel nooit afbreken (Roel 7-12: op iPhone stond "Vul je" alleen) */}
-            <span className="paywall__stap-heel">Vul je betaalgegevens in,</span>
-            <br />
-            vandaag betaal je €0
-          </span>
+      {/* Drie stappen onder de knop i.p.v. de kleine tekst (Roel 7-12, mockup v15).
+          Bij de €1-proef (Mollie) niet: Roel 14-12 "de stappen mogen eraf". */}
+      {!mollie && (
+        <div className="paywall__stappen">
+          <div className="paywall__stap">
+            <span className="paywall__stap-bol paywall__stap-bol--vol" aria-hidden="true" />
+            <span>
+              {/* Eerste regel nooit afbreken (Roel 7-12: op iPhone stond "Vul je" alleen) */}
+              <span className="paywall__stap-heel">Vul je betaalgegevens in,</span>
+              <br />
+              vandaag betaal je €0
+            </span>
+          </div>
+          <div className="paywall__stap">
+            <span className="paywall__stap-bol" aria-hidden="true" />
+            <span>Ontvang volledige toegang tot jouw persoonlijke{'\u00a0'}plan</span>
+          </div>
+          <div className="paywall__stap">
+            <span className="paywall__stap-bol" aria-hidden="true" />
+            <span>Niet tevreden? Zeg op vóór dag 7 en je betaalt{'\u00a0'}niets</span>
+          </div>
         </div>
-        <div className="paywall__stap">
-          <span className="paywall__stap-bol" aria-hidden="true" />
-          <span>Ontvang volledige toegang tot jouw persoonlijke{'\u00a0'}plan</span>
-        </div>
-        <div className="paywall__stap">
-          <span className="paywall__stap-bol" aria-hidden="true" />
-          <span>Niet tevreden? Zeg op vóór dag 7 en je betaalt{'\u00a0'}niets</span>
-        </div>
-      </div>
-      <PaymentLogos />
+      )}
+      <PaymentLogos kaal mollie={mollie} />
     </section>
   )
 }
@@ -249,6 +355,17 @@ const FAQ: Array<{ vraag: string; antwoord: React.ReactNode }> = [
   },
 ]
 
+function ScoreRegel() {
+  return (
+    <p className="paywall__een-score">
+      <Sterren />
+      <span>
+        {EEN_PLAN.score} • {EEN_PLAN.workouts}
+      </span>
+    </p>
+  )
+}
+
 function Sterren() {
   return (
     <span className="paywall__stars" aria-label="5 van 5 sterren">
@@ -259,17 +376,20 @@ function Sterren() {
   )
 }
 
-export default function Paywall(props: PaywallProps) {
+export default function Paywall(paywallProps: PaywallProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(null)
+  // Vastgelegd bij openen: anders verdwijnt het veld al tijdens het typen.
+  const [emailVooraf] = useState(() => isGeldigEmail(paywallProps.email ?? ''))
+  const props = { ...paywallProps, emailVooraf }
 
   return (
     <div className="paywall">
 
       <Betaalblok {...props} positie="boven" />
 
-      {/* 3. Wat krijg je */}
-      <section className="paywall__card paywall__card--rand">
-        <h2 className="paywall__h2">Wat krijg je met Gymlads?</h2>
+      {/* 3. Wat krijg je (v14: zonder kader) */}
+      <section className="paywall__blok">
+        <h2 className="paywall__h2 paywall__h2--groot">Wat krijg je met Gymlads?</h2>
         <ul className="paywall__checks">
           {VOORDELEN.map((v) => (
             <li key={v}>
@@ -282,9 +402,22 @@ export default function Paywall(props: PaywallProps) {
         </ul>
       </section>
 
-      {/* 4. Reviews */}
-      <section>
+      <hr className="paywall__lijn" />
+
+      {/* 4. Reviews, met 1.000+ sporters erboven (v14: los blok halverwege weg) */}
+      <section className="paywall__blok">
         <h2 className="paywall__h2 paywall__h2--groot">Wat zeggen sporters?</h2>
+        <div className="paywall__leden-rij">
+          <div className="paywall__leden" aria-hidden="true">
+            {LEDEN.map((src) => (
+              <img key={src} src={src} alt="" width={32} height={32} />
+            ))}
+          </div>
+          <p className="paywall__leden-tekst">
+            <strong>{AANTAL_SPORTERS}</strong> sporters gingen je voor
+          </p>
+        </div>
+        <p className="paywall__leden-sub">Word lid en zet de eerste stap naar jouw doel! 🚀</p>
         {APP_STORE_SCORE && (
           <p className="paywall__score">
             ★ {APP_STORE_SCORE.score} in de App Store ({APP_STORE_SCORE.aantal} beoordelingen)
@@ -303,26 +436,12 @@ export default function Paywall(props: PaywallProps) {
             </figure>
           ))}
         </div>
+        <ScoreRegel />
       </section>
 
-      {/* 4b. Sociaal bewijs */}
-      <section className="paywall__social">
-        <img src={vlagImage} alt="" className="paywall__social-icon" width={48} height={48} />
-        <p className="paywall__social-title">
-          <span className="paywall__social-getal">{AANTAL_SPORTERS}</span>
-          sporters gingen je voor
-        </p>
-        <p className="paywall__social-sub">
-          Word lid en zet de eerste stap naar jouw doel! 🚀
-        </p>
-        <div className="paywall__leden" aria-hidden="true">
-          {LEDEN.map((src) => (
-            <img key={src} src={src} alt="" width={40} height={40} />
-          ))}
-        </div>
-      </section>
+      <hr className="paywall__lijn" />
 
-      {/* 5. Betaalblok herhaald */}
+      {/* 5. Betaalblok herhaald, met kop 'Kies jouw plan' */}
       <Betaalblok {...props} positie="onder" />
 
       {/* 6. FAQ */}
@@ -340,12 +459,18 @@ export default function Paywall(props: PaywallProps) {
                   aria-controls={`faq-${i}`}
                   onClick={() => setOpenFaq(open ? null : i)}
                 >
-                  <span>{item.vraag}</span>
+                  <span>{props.provider === 'mollie' && item.antwoord === FAQ_VERSCHIL ? MOLLIE.faqVerschilVraag : item.vraag}</span>
                   <ChevronDown size={20} className="paywall__faq-arrow" aria-hidden="true" />
                 </button>
                 {open && (
                   <div id={`faq-${i}`} className="paywall__faq-a">
-                    {item.antwoord}
+                    {props.provider === 'mollie' && item.antwoord === FAQ_PROEF
+                      ? MOLLIE.faqProef
+                      : props.provider === 'mollie' && item.antwoord === FAQ_VERSCHIL
+                        ? MOLLIE.faqVerschil
+                        : props.provider === 'mollie' && item.vraag === 'Hoe zeg ik mijn abonnement op?'
+                          ? MOLLIE.faqOpzeggen
+                          : item.antwoord}
                   </div>
                 )}
               </div>

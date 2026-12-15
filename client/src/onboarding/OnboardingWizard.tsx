@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createCheckoutSession, saveLead } from '../api'
+import { createCheckoutSession, haalBetaalProvider, saveLead, type BetaalProvider } from '../api'
+import { isGeldigEmail } from './EmailStap'
+import { MOLLIE } from './paywallInhoud'
 import { storePendingCheckout } from './CheckoutResult'
 import {
   HOME_EQUIPMENT,
@@ -20,9 +22,8 @@ import {
 import OnboardingLayout from './components/OnboardingLayout'
 import NextButton from './components/NextButton'
 import OptionButton from './components/OptionButton'
-import GoalsComparisonChart from './components/GoalsComparisonChart'
 import { DoelAdvies, DoelStepper, DoelZoneBalk } from './components/DoelStepper'
-import { GewichtVak, leesGewicht } from './components/GewichtVraag'
+import { GewichtVak, LengteVak, leesGewicht, leesLengte } from './components/GewichtVraag'
 import {
   DOEL_OEFENINGEN,
   adviesTekst,
@@ -47,6 +48,7 @@ import {
 import EmailStap from './EmailStap'
 import Doelscherm from './Doelscherm'
 import WebLaadscherm from './WebLaadscherm'
+import { InfoScherm, PlanKlaar, Review, REVIEW_BO, REVIEW_IMGISSA, StaafGrafiek } from './BasisflowSchermen'
 import Paywall, { type CtaPositie } from './Paywall'
 import { STANDAARD_PLAN, type Plan } from './paywallInhoud'
 import { bewaarAntwoorden, leesAntwoorden } from './bewaren'
@@ -70,10 +72,8 @@ import {
 } from './useOnboardingSteps'
 import './onboarding.css'
 import personalizationImage from './assets/02-personalization.png'
-import consistencyImage from './assets/03-consistency.png'
 import experienceImage from './assets/04-experience.png'
 import scheduleImage from './assets/06-schedule.png'
-import planReadyImage from './assets/07-plan-ready.png'
 
 const DEFAULT_PAGE_BG = '#171719'
 
@@ -155,10 +155,14 @@ export default function OnboardingWizard() {
   const [herinneringen, setHerinneringen] = useState(terug?.herinneringen ?? false)
   const [checkoutFout, setCheckoutFout] = useState<{ positie: CtaPositie; tekst: string } | null>(null)
   const [checkoutBezig, setCheckoutBezig] = useState<CtaPositie | null>(null)
+  // Betaalpartij (Stripe of Mollie), vast per funnel-sessie; bij twijfel Stripe
+  const [provider, setProvider] = useState<BetaalProvider>('stripe')
+  const [emailFout, setEmailFout] = useState<string | null>(null)
   const [plan, setPlan] = useState<Plan>(STANDAARD_PLAN)
   const [pressedOption, setPressedOption] = useState<string | null>(null)
   const [startWijzigen, setStartWijzigen] = useState(false)
   const [gewichtTekst, setGewichtTekst] = useState(() => (terug?.data.gewicht ?? '').replace('.', ','))
+  const [lengteTekst, setLengteTekst] = useState(() => terug?.data.lengte ?? '')
   const opgewarmd = useRef(false)
 
   const { progress, steps, currentIndex } = useOnboardingSteps(data, stepId)
@@ -167,8 +171,11 @@ export default function OnboardingWizard() {
     trackOnboardingStepView(stepId, currentIndex, steps.length, progress)
     // Gewicht telt in het dashboard als de oude stap 'stats' (lengte/gewicht),
     // die staat al in trechter_web_stappen(); 'gewicht' zou de database negeren.
-    meetStap(stepId === 'gewicht' ? 'stats' : stepId, currentIndex >= 0 ? currentIndex + 1 : undefined, data)
+    // Lengte hoort bij hetzelfde 'stats'-blok en telt dus niet apart.
+    if (stepId !== 'lengte') meetStap(stepId === 'gewicht' ? 'stats' : stepId, currentIndex >= 0 ? currentIndex + 1 : undefined, data)
     if (stepId === 'laadscherm') pushGtmEvent('laadscherm_web_getoond')
+    // EV (basisflow 15-12): eigen event; de trechter telt deze stap als 'email' (staat al in trechter_web_stappen)
+    if (stepId === 'email') pushGtmEvent('email-question')
   }, [stepId])
 
   useEffect(() => {
@@ -309,8 +316,24 @@ export default function OnboardingWizard() {
   const dagenTeller = (gekozen: number, nodig: number) => `${gekozen}/${nodig}`
   const hasNoHomeEquipment = HOME_EQUIPMENT.every((item) => !data[item.key])
 
+  useEffect(() => {
+    if (stepId !== 'paywall') return
+    let weg = false
+    haalBetaalProvider().then((p) => {
+      if (!weg) setProvider(p)
+    })
+    return () => {
+      weg = true
+    }
+  }, [stepId])
+
   async function handleCheckout(positie: CtaPositie) {
     if (checkoutBezig) return
+    // Mollie vraagt zelf geen e-mailadres: dan moet het hier ingevuld zijn
+    if (provider === 'mollie' && !isGeldigEmail(email)) {
+      setEmailFout(MOLLIE.emailFout)
+      return
+    }
     const start = performance.now()
     // Direct laten zien dat er iets gebeurt (spinner + "Even geduld…")
     setCheckoutFout(null)
@@ -319,7 +342,7 @@ export default function OnboardingWizard() {
     meetStap('betaalknop', undefined, data)
     bewaarAntwoorden(data, email, herinneringen)
     try {
-      const result = await createCheckoutSession(data, email, plan)
+      const result = await createCheckoutSession(data, email.trim().toLowerCase() || undefined, plan)
 
       if (result.demo) {
         storePendingCheckout(data, result.submissionId ?? crypto.randomUUID())
@@ -336,6 +359,11 @@ export default function OnboardingWizard() {
     } catch (err) {
       console.error('[checkout]', err)
       trackCheckoutWacht(positie, performance.now() - start, false)
+      if ((err as { veld?: string })?.veld === 'email' && err instanceof Error) {
+        setEmailFout(err.message)
+        setCheckoutBezig(null)
+        return
+      }
       setCheckoutFout({
         positie,
         tekst: 'Het lukt even niet om de betaalpagina te openen. Probeer het nog een keer.',
@@ -451,15 +479,9 @@ export default function OnboardingWizard() {
           centered
           footer={<NextButton onClick={() => navigateNext()} />}
         >
-          <h1 className="onboarding__title">Meer consistentie</h1>
-          <p className="onboarding__body-text">
-            Een persoonlijk schema zorgt voor tot 40% meer consistentie dan een generiek plan.
-          </p>
-          <img
-            className="onboarding__info-stock-image"
-            src={consistencyImage}
-            alt="Voortgang en consistentie"
-          />
+          <InfoScherm kop="Word elke week sterker" sub="Na elke workout past je coach je gewichten aan.">
+            <StaafGrafiek />
+          </InfoScherm>
         </OnboardingLayout>
       )
 
@@ -613,6 +635,40 @@ export default function OnboardingWizard() {
           <h1 className="onboarding__title">Hoeveel weeg je nu?</h1>
           <p className="onboarding__subtitle">Hiermee zet je coach je doel en caloriedoel klaar.</p>
           <GewichtVak waarde={gewichtTekst} onChange={setGewichtTekst} onKlaar={verder} />
+        </OnboardingLayout>
+      )
+    }
+
+    case 'lengte': {
+      // Lengte terug (Roel 15-12-2026): de app rekent met lengte + gewicht
+      // meteen het caloriedoel uit (Mifflin-St Jeor). Gaat mee als onboarding.lengte.
+      const cm = leesLengte(lengteTekst)
+      const verder = () => {
+        if (cm == null) return
+        navigateNext({ lengte: String(cm) })
+      }
+      return (
+        <OnboardingLayout
+          {...layoutProps}
+          footer={
+            <>
+              <button
+                type="button"
+                className="doel-onbekend"
+                onClick={() => {
+                  setLengteTekst('')
+                  navigateNext({ lengte: '' })
+                }}
+              >
+                Sla over
+              </button>
+              <NextButton label="Verder" disabled={cm == null} onClick={verder} />
+            </>
+          }
+        >
+          <h1 className="onboarding__title">Hoe lang ben je?</h1>
+          <p className="onboarding__subtitle">Zo rekent je coach meteen uit hoeveel calorieën je per dag nodig hebt.</p>
+          <LengteVak waarde={lengteTekst} onChange={setLengteTekst} onKlaar={verder} />
         </OnboardingLayout>
       )
     }
@@ -798,11 +854,12 @@ export default function OnboardingWizard() {
           centered
           footer={<NextButton onClick={() => navigateNext()} />}
         >
-          <h1 className="onboarding__title onboarding__title--goals">
-            Mensen die hun doelen vastleggen én voortgang bijhouden behalen dit 76% vaker
-          </h1>
-          <GoalsComparisonChart />
-          <p className="onboarding__subtitle onboarding__goals-subtitle">Behaal jouw doelen.</p>
+          <InfoScherm
+            kop="Blijf consistent"
+            sub="Een schema helemaal op jou afgestemd, en een coach die je elke week motiveert."
+          >
+            <Review review={REVIEW_IMGISSA} />
+          </InfoScherm>
         </OnboardingLayout>
       )
 
@@ -1083,12 +1140,12 @@ export default function OnboardingWizard() {
           centered
           footer={<NextButton onClick={() => navigateNext()} />}
         >
-          <p className="onboarding__stat-big">95%</p>
-          <p className="onboarding__feedback-text">
-            Van de mensen met regelmatige check-ins en feedbackmomenten
-          </p>
-          <div className="onboarding__highlight-box">Behaalt uiteindelijk zijn doel</div>
-          <p className="onboarding__feedback-text">Zonder is dat maar 35%.</p>
+          <InfoScherm
+            kop="Weet precies wat je moet doen"
+            sub="Je training staat klaar, met uitleg per oefening en een coach voor je vragen."
+          >
+            <Review review={REVIEW_BO} />
+          </InfoScherm>
         </OnboardingLayout>
       )
 
@@ -1112,18 +1169,9 @@ export default function OnboardingWizard() {
           {...layoutProps}
           alignTop
           planReady
-          footer={<NextButton label="Bekijk mijn plan" onClick={() => navigateNext()} />}
+          footer={<NextButton label="Ontvang mijn plan" onClick={() => navigateNext()} />}
         >
-          <img
-            className="onboarding__info-stock-image onboarding__info-stock-image--plan"
-            src={planReadyImage}
-            alt="Plan klaar"
-          />
-          <h1 className="onboarding__plan-ready-title">Jouw persoonlijk plan staat klaar</h1>
-          <p className="onboarding__plan-ready-body">
-            Op basis van jouw doelen, voorkeuren en trainingsdagen hebben we een trainingsplan
-            gebouwd dat je helpt de resultaten te behalen die jij wilt — en consistent te blijven.
-          </p>
+          <PlanKlaar data={data} />
         </OnboardingLayout>
       )
 
@@ -1153,7 +1201,7 @@ export default function OnboardingWizard() {
           contentClassName="onboarding__content--doelscherm"
           footer={
             <NextButton
-              label="VERDER"
+              label="Verder"
               onClick={() => {
                 meetStap('doelscherm-knop', undefined, data)
                 navigateNext()
@@ -1174,6 +1222,13 @@ export default function OnboardingWizard() {
             fout={checkoutFout}
             plan={plan}
             onKiesPlan={kiesPlan}
+            provider={provider}
+            email={email}
+            onEmail={(waarde) => {
+              setEmail(waarde)
+              if (emailFout) setEmailFout(null)
+            }}
+            emailFout={emailFout}
           />
         </OnboardingLayout>
       )
