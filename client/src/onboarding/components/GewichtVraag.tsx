@@ -36,6 +36,7 @@ export function GewichtVak({
           aria-label="Je gewicht in kilo"
           autoFocus
           value={waarde}
+          style={{ width: vakBreedte(waarde) }}
           onChange={(e) => onChange(e.target.value.replace(/[^0-9.,]/g, ''))}
           onBlur={() => setAangeraakt(true)}
           onKeyDown={(e) => {
@@ -47,6 +48,14 @@ export function GewichtVak({
       {fout ? <p className="gewicht-vak__fout">Vul een gewicht tussen 35 en 250 kg in.</p> : null}
     </div>
   )
+}
+
+/**
+ * Breedte van het invulvak, groeit mee met wat er staat. Een vaste breedte sneed
+ * op iPhone het laatste cijfer af ("175" -> "17", Roel 15-12).
+ */
+function vakBreedte(waarde: string): string {
+  return `${Math.max(1, waarde.length) + 0.7}ch`
 }
 
 /** "182" -> 182; null als het geen geldige lengte is (120-230 cm). */
@@ -85,6 +94,7 @@ export function LengteVak({
           aria-label="Je lengte in centimeter"
           autoFocus
           value={waarde}
+          style={{ width: vakBreedte(waarde) }}
           onChange={(e) => onChange(e.target.value.replace(/[^0-9]/g, ''))}
           onBlur={() => setAangeraakt(true)}
           onKeyDown={(e) => {

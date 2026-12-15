@@ -58,8 +58,11 @@
   transition: background 0.15s, color 0.15s;
 }
 
-.onboarding__back:hover {
-  background: var(--surface-elevated);
+/* Alleen bij een echte muis: op iPhone bleef na een tik een grijs vakje staan (Roel 15-12) */
+@media (hover: hover) {
+  .onboarding__back:hover {
+    background: var(--surface-elevated);
+  }
 }
 
 .onboarding__back:active {
@@ -3047,13 +3050,20 @@
 .gewicht-vak__input {
   width: 3.6ch;
   min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 0;
   background: none;
   border: 0;
   outline: none;
   color: var(--text, #fff);
   font: inherit;
   font-size: 2.4rem;
-  font-weight: 900;
+  /* 800: 900 rechtop wordt niet geladen, iOS maakte er dan zelf vet van (breder) */
+  font-weight: 800;
   line-height: 1;
   text-align: right;
   caret-color: var(--accent, #ccff00);
