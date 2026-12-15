@@ -3627,3 +3627,24 @@
 
 .onboarding .doelscherm__sub { text-align: center; }
 .onboarding .paywall__een-score { flex-wrap: wrap; }
+
+/* ---------- Paywall v14 (Roel 15-12): rustiger, één doorlopende pagina ---------- */
+.onboarding .paywall { gap: 40px; }
+.onboarding .paywall__logo { display: block; width: 40px; height: 40px; margin: 0 auto 14px; object-fit: contain; }
+.onboarding .paywall__een-sub { color: #a1a1a6; }
+.onboarding .paywall__een--onder .paywall__h2 { margin-bottom: 8px; }
+.onboarding .paywall__lijn { width: 100%; height: 1px; margin: 0; border: 0; background: #2c2c2e; }
+.onboarding .paywall__blok .paywall__checks { margin: 0; }
+.onboarding .paywall__leden-rij { display: flex; align-items: center; justify-content: center; gap: 10px; margin: -6px 0 6px; }
+.onboarding .paywall__leden-rij .paywall__leden { margin: 0; }
+.onboarding .paywall__leden-rij .paywall__leden img { width: 32px; height: 32px; margin-left: -8px; }
+.onboarding .paywall__leden-rij .paywall__leden img:first-child { margin-left: 0; }
+.onboarding .paywall__leden-tekst { margin: 0; font-size: var(--fs-klein); font-weight: 600; color: #fff; }
+.onboarding .paywall__leden-tekst strong { color: var(--accent); font-weight: 800; }
+.onboarding .paywall__leden-sub { margin: 0 0 18px; text-align: center; font-size: var(--fs-klein); color: #a1a1a6; }
+.onboarding .paywall__blok > .paywall__een-score { margin: 20px 0 0; }
+.onboarding .paywall__na-knop { margin: 12px 0 0; text-align: center; font-size: 13px; line-height: 1.4; color: #a1a1a6; }
+.onboarding .paywall__pm--kaal { margin-top: 12px; padding: 0; border: 0; background: none; }
+.onboarding .paywall__pm--kaal .paywall__pm-list { justify-content: center; }
+.onboarding .paywall__een-kop { text-wrap: balance; }
+.onboarding .paywall__pm-badge[aria-label="Bancontact"] { width: 56px; }

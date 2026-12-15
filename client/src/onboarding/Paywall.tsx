@@ -176,7 +176,7 @@ function MolliePlannen({ plan, positie, onKiesPlan }: BlokProps) {
   const actie = eindejaarsactieLoopt()
   return (
     <div className="mplan">
-      <span className="mplan__kopje">Kies je plan</span>
+      {positie === 'boven' && <span className="mplan__kopje">Kies je plan</span>}
       <div className="mplan__lijst" role="radiogroup" aria-label="Kies je plan">
         {MOLLIE_PLANNEN.map((p) => {
           const aan = plan === p.id
@@ -224,15 +224,21 @@ function BetaalblokEenPlan(props: BlokProps) {
   const uitnodiging = useUitnodiging()
   const metKorting = uitnodiging ? eersteJaarPrijs(uitnodiging.kortingProcent) : null
   return (
-    <section className="paywall__een" aria-label="Start je proefweek">
-      <h2 className="paywall__een-kop">{mollie ? MOLLIE.kop : EEN_PLAN.kop}</h2>
-      <p className="paywall__een-sub">{mollie ? MOLLIE.sub : EEN_PLAN.sub}</p>
-      <p className="paywall__een-score">
-        <Sterren />
-        <span>
-          {EEN_PLAN.score} • {EEN_PLAN.workouts}
-        </span>
-      </p>
+    <section className={`paywall__een paywall__een--${positie}`} aria-label="Start je proefweek">
+      {positie === 'boven' ? (
+        <>
+          {/* Paywall v14 (Roel 15-12): klein logo bovenaan */}
+          <img src={vlagImage} alt="Gymlads" className="paywall__logo" width={40} height={40} />
+          <h2 className="paywall__een-kop">{mollie ? MOLLIE.kop : EEN_PLAN.kop}</h2>
+          <p className="paywall__een-sub">{mollie ? MOLLIE.sub : EEN_PLAN.sub}</p>
+          <ScoreRegel />
+        </>
+      ) : (
+        <>
+          <h2 className="paywall__h2 paywall__h2--groot">{MOLLIE.onderKop}</h2>
+          <p className="paywall__een-sub">{mollie ? MOLLIE.onderSub : EEN_PLAN.sub}</p>
+        </>
+      )}
 
       {mollie && !uitnodiging ? (
         <MolliePlannen {...props} />
@@ -306,7 +312,12 @@ function BetaalblokEenPlan(props: BlokProps) {
           </div>
         </div>
       )}
-      <PaymentLogos />
+      {mollie && !uitnodiging && (
+        <p className="paywall__na-knop">
+          {MOLLIE.naKnop((MOLLIE_PLANNEN.find((p) => p.id === plan) ?? MOLLIE_PLANNEN[0]).daarna)}
+        </p>
+      )}
+      <PaymentLogos kaal mollie={mollie} />
     </section>
   )
 }
@@ -349,6 +360,17 @@ const FAQ: Array<{ vraag: string; antwoord: React.ReactNode }> = [
   },
 ]
 
+function ScoreRegel() {
+  return (
+    <p className="paywall__een-score">
+      <Sterren />
+      <span>
+        {EEN_PLAN.score} • {EEN_PLAN.workouts}
+      </span>
+    </p>
+  )
+}
+
 function Sterren() {
   return (
     <span className="paywall__stars" aria-label="5 van 5 sterren">
@@ -370,9 +392,9 @@ export default function Paywall(paywallProps: PaywallProps) {
 
       <Betaalblok {...props} positie="boven" />
 
-      {/* 3. Wat krijg je */}
-      <section className="paywall__card paywall__card--rand">
-        <h2 className="paywall__h2">Wat krijg je met Gymlads?</h2>
+      {/* 3. Wat krijg je (v14: zonder kader) */}
+      <section className="paywall__blok">
+        <h2 className="paywall__h2 paywall__h2--groot">Wat krijg je met Gymlads?</h2>
         <ul className="paywall__checks">
           {VOORDELEN.map((v) => (
             <li key={v}>
@@ -385,9 +407,22 @@ export default function Paywall(paywallProps: PaywallProps) {
         </ul>
       </section>
 
-      {/* 4. Reviews */}
-      <section>
+      <hr className="paywall__lijn" />
+
+      {/* 4. Reviews, met 1.000+ sporters erboven (v14: los blok halverwege weg) */}
+      <section className="paywall__blok">
         <h2 className="paywall__h2 paywall__h2--groot">Wat zeggen sporters?</h2>
+        <div className="paywall__leden-rij">
+          <div className="paywall__leden" aria-hidden="true">
+            {LEDEN.map((src) => (
+              <img key={src} src={src} alt="" width={32} height={32} />
+            ))}
+          </div>
+          <p className="paywall__leden-tekst">
+            <strong>{AANTAL_SPORTERS}</strong> sporters gingen je voor
+          </p>
+        </div>
+        <p className="paywall__leden-sub">Word lid en zet de eerste stap naar jouw doel! 🚀</p>
         {APP_STORE_SCORE && (
           <p className="paywall__score">
             ★ {APP_STORE_SCORE.score} in de App Store ({APP_STORE_SCORE.aantal} beoordelingen)
@@ -406,26 +441,12 @@ export default function Paywall(paywallProps: PaywallProps) {
             </figure>
           ))}
         </div>
+        <ScoreRegel />
       </section>
 
-      {/* 4b. Sociaal bewijs */}
-      <section className="paywall__social">
-        <img src={vlagImage} alt="" className="paywall__social-icon" width={48} height={48} />
-        <p className="paywall__social-title">
-          <span className="paywall__social-getal">{AANTAL_SPORTERS}</span>
-          sporters gingen je voor
-        </p>
-        <p className="paywall__social-sub">
-          Word lid en zet de eerste stap naar jouw doel! 🚀
-        </p>
-        <div className="paywall__leden" aria-hidden="true">
-          {LEDEN.map((src) => (
-            <img key={src} src={src} alt="" width={40} height={40} />
-          ))}
-        </div>
-      </section>
+      <hr className="paywall__lijn" />
 
-      {/* 5. Betaalblok herhaald */}
+      {/* 5. Betaalblok herhaald, met kop 'Kies jouw plan' */}
       <Betaalblok {...props} positie="onder" />
 
       {/* 6. FAQ */}

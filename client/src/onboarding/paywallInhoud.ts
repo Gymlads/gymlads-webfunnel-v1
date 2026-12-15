@@ -185,6 +185,11 @@ export const MOLLIE = {
   // Basisflow 15-12: drie plannen, elk met een proefweek van €1 (feitelijk gelijk aan de Mollie-plannen).
   faqProef: `Je probeert Gymlads 7 dagen voor ${PROEF_BEDRAG}, bij elk abonnement. Die ${PROEF_BEDRAG} betaal je vandaag. Zeg je op tijdens je proefweek, dan betaal je verder niks. Zeg je niet op, dan loopt na 7 dagen het abonnement dat je kiest: €99,99 per jaar, €39,99 per 3 maanden of €17,99 per maand.`,
   faqVerschilVraag: 'Wat is het verschil tussen de abonnementen?',
+  // Paywall v14 (Roel 15-12): tweede blok onderaan
+  onderKop: 'Kies jouw plan',
+  onderSub: `Train 7 dagen voor ${PROEF_BEDRAG} met jouw persoonlijke plan. Opzeggen kan altijd.`,
+  // Regel onder de knop (Mac-advies 15-12): bedrag volgt het gekozen plan
+  naKnop: (daarna: string) => `Vandaag ${PROEF_BEDRAG}. Na 7 dagen ${daarna}. Gratis opzeggen kan tijdens de eerste 7 dagen.`,
   faqVerschil: `Bij alle drie probeer je Gymlads eerst 7 dagen voor ${PROEF_BEDRAG}. Daarna betaal je €99,99 per jaar (€8,33 per maand), €39,99 per 3 maanden (€13,33 per maand) of €17,99 per maand. Hoe langer je kiest, hoe minder je per maand betaalt.`,
   faqOpzeggen: 'Dat doe je zelf in de app: Profiel > tandwiel (Instellingen) > Abonnement opzeggen. Mailen naar info@gymlads.nl kan ook. Zeg je op tijdens je proefweek, dan betaal je verder niks. Daarna loopt je abonnement tot het einde van de periode die je al betaald hebt.',
 }
@@ -193,6 +198,9 @@ export const MOLLIE = {
  * ⚠️ Logo's onder de knop: alleen methodes die echt aanstaan in Stripe.
  * Volgorde = volgorde van tonen.
  */
+/** Mollie bij de €1-start (API 15-12, sequenceType first): iDEAL, Bancontact, Apple Pay, kaart. Google Pay loopt bij Mollie via 'creditcard' en staat aan (Roel 15-12: Bancontact erbij voor België). */
+export const BETAALMETHODES_MOLLIE: Array<'ideal' | 'bancontact' | 'applepay' | 'googlepay' | 'visa' | 'mastercard'> = ['ideal', 'bancontact', 'applepay', 'googlepay', 'visa', 'mastercard']
+
 export const BETAALMETHODES: Array<'ideal' | 'applepay' | 'googlepay' | 'visa' | 'mastercard'> = [
   'ideal',
   'applepay',
@@ -260,10 +268,12 @@ export const MOLLIE_PLANNEN: ReadonlyArray<{
   regel: string
   perMaand: string
   perDag: string
+  /** Voor de regel onder de knop: 'Vandaag €1. Na 7 dagen <daarna>, tot je opzegt.' */
+  daarna: string
 }> = [
-  { id: 'jaar', naam: 'Jaar', oud: '€ 215,88', regel: '€ 99,99 per jaar', perMaand: '€ 8,33', perDag: '€ 0,27 per dag' },
-  { id: 'kwartaal', naam: 'Kwartaal', regel: '€ 39,99 per 3 maanden', perMaand: '€ 13,33', perDag: '€ 0,44 per dag' },
-  { id: 'maand', naam: 'Maand', regel: '€ 17,99 per maand', perMaand: '€ 17,99', perDag: '€ 0,59 per dag' },
+  { id: 'jaar', naam: 'Jaar', oud: '€ 215,88', regel: '€ 99,99 per jaar', perMaand: '€ 8,33', perDag: '€ 0,27 per dag', daarna: '€99,99 per jaar' },
+  { id: 'kwartaal', naam: 'Kwartaal', regel: '€ 39,99 per 3 maanden', perMaand: '€ 13,33', perDag: '€ 0,44 per dag', daarna: '€39,99 per 3 maanden' },
+  { id: 'maand', naam: 'Maand', regel: '€ 17,99 per maand', perMaand: '€ 17,99', perDag: '€ 0,59 per dag', daarna: '€17,99 per maand' },
 ]
 
 /** Eindejaarsactie-badge + doorgestreept bedrag op de jaarkaart t/m 31-12-2026 (Nederlandse tijd). */

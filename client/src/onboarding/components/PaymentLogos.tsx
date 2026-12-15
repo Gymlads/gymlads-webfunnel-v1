@@ -1,5 +1,5 @@
 import { ShieldCheck } from 'lucide-react'
-import { BETAALMETHODES } from '../paywallInhoud'
+import { BETAALMETHODES, BETAALMETHODES_MOLLIE } from '../paywallInhoud'
 
 // Eenvoudige, herkenbare logo-badges (wit vlak, eigen kleuren) voor
 // "Veilig betalen met". Alleen de methodes uit BETAALMETHODES.
@@ -13,6 +13,15 @@ function Badge({ children, label }: { children: React.ReactNode; label: string }
 }
 
 const LOGOS = {
+  bancontact: (
+    <Badge label="Bancontact" key="bancontact">
+      <svg viewBox="0 0 64 20" height="14" aria-hidden="true">
+        <text x="32" y="14.5" textAnchor="middle" fontFamily="Inter, Arial, sans-serif" fontWeight="800" fontSize="10" fill="#1E3764">
+          Bancontact
+        </text>
+      </svg>
+    </Badge>
+  ),
   ideal: (
     <Badge label="iDEAL" key="ideal">
       <svg viewBox="0 0 44 20" height="14" aria-hidden="true">
@@ -68,14 +77,17 @@ const LOGOS = {
   ),
 }
 
-export default function PaymentLogos() {
+export default function PaymentLogos({ kaal, mollie }: { kaal?: boolean; mollie?: boolean } = {}) {
+  const lijst = mollie ? BETAALMETHODES_MOLLIE : BETAALMETHODES
+  // Paywall v14 (Roel 15-12): alleen de icoontjes, zonder kader en tekst
+  if (kaal) return <div className="paywall__pm paywall__pm--kaal"><div className="paywall__pm-list">{lijst.map((m) => LOGOS[m])}</div></div>
   return (
     <div className="paywall__pm">
       <p className="paywall__pm-title">
         <ShieldCheck size={16} strokeWidth={2} aria-hidden="true" />
         Veilig betalen met:
       </p>
-      <div className="paywall__pm-list">{BETAALMETHODES.map((m) => LOGOS[m])}</div>
+      <div className="paywall__pm-list">{lijst.map((m) => LOGOS[m])}</div>
     </div>
   )
 }
