@@ -3654,3 +3654,7 @@
   font-size: var(--fs-klein);
   line-height: 1.35;
 }
+
+/* Roel 15-12: knop dichter bij de plannen (gat 42 -> 20 px), boven en onder */
+.onboarding .paywall__een .mplan { margin-bottom: 0; }
+.onboarding .paywall__een .mplan + button[data-cta-positie] { margin-top: 20px; }
