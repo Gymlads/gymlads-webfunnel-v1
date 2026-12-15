@@ -3648,3 +3648,9 @@
 .onboarding .paywall__pm--kaal .paywall__pm-list { justify-content: center; }
 .onboarding .paywall__een-kop { text-wrap: balance; }
 .onboarding .paywall__pm-badge[aria-label="Bancontact"] { width: 56px; }
+
+/* Roel 15-12: USP-teksten op "Jouw plan staat klaar" kleiner (klein) */
+.onboarding .bf-plan__regel-tekst {
+  font-size: var(--fs-klein);
+  line-height: 1.35;
+}
