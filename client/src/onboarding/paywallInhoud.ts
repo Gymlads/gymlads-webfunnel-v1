@@ -97,8 +97,9 @@ export const EEN_PLAN = {
   sub: BETAALDE_PROEF
     ? `Probeer Gymlads 7 dagen voor ${PROEF_BEDRAG}. Niet overtuigd dat dit je progressie versnelt? Annuleer en je betaalt niets meer.`
     : 'De eerste 7 dagen zijn gratis. Opzeggen kan altijd.',
-  score: '4.8/5.0',
-  workouts: '10.000+ workouts gemaakt',
+  // Echte App Store-score NL (15-12: 5,0), zelfde tekst als de app (laadscherm). Was '4.8/5.0' zonder bron.
+  score: '5,0 in de App Store',
+  workouts: '10.000+ workouts',
   badge: 'EINDEJAARSACTIE: BESPAAR 50%',
   // €99,99 / 365 = €0,27
   prijs: '€ 0,27',
@@ -177,7 +178,8 @@ export const MOLLIE = {
   kop: `Probeer vandaag voor ${PROEF_BEDRAG}`,
   // Basisflow 15-12 (betaalscherm 22, variant B2)
   sub: 'Train 7 dagen met jouw persoonlijke plan. Opzeggen kan altijd.',
-  knop: `PROBEER 7 DAGEN VOOR ${PROEF_BEDRAG}`,
+  // Gewone schrijfwijze, zoals alle knoppen in de funnel (Roel 15-12: consistent)
+  knop: `Probeer 7 dagen voor ${PROEF_BEDRAG}`,
   emailLabel: 'Je e-mailadres (hiermee log je in de app in)',
   emailFout: 'Vul een geldig e-mailadres in, bijvoorbeeld naam@gmail.com.',
   // Basisflow 15-12: drie plannen, elk met een proefweek van €1 (feitelijk gelijk aan de Mollie-plannen).

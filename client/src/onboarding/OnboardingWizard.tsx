@@ -1201,7 +1201,7 @@ export default function OnboardingWizard() {
           contentClassName="onboarding__content--doelscherm"
           footer={
             <NextButton
-              label="VERDER"
+              label="Verder"
               onClick={() => {
                 meetStap('doelscherm-knop', undefined, data)
                 navigateNext()

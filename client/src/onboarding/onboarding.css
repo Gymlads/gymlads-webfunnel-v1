@@ -3482,3 +3482,138 @@
 .onboarding__header + .onboarding__content--align-top {
   padding-top: 44px;
 }
+
+/* ==========================================================================
+   Eén set lettergroottes voor de hele funnel (Roel 15-12: "niet consistent").
+   Staat bewust onderaan zodat het de losse maten hierboven overschrijft.
+   Zelfde maten als de app-onboarding (onboarding-ui.tsx).
+   hero 32  – grote kop op doel / plan / betaalscherm
+   titel 22 – vraag- en sectiekoppen
+   kaart 17 – kop in een kaart
+   tekst 16 – antwoorden, lijstjes, reviews
+   sub 15   – grijze uitleg onder een kop
+   klein 14 – details, voetnoten
+   label 12 – HOOFDLETTER-labels
+   knop 17  – alle hoofdknoppen, gewone schrijfwijze
+   ========================================================================== */
+.onboarding {
+  --fs-hero: 32px;
+  --fs-titel: 22px;
+  --fs-kaart: 17px;
+  --fs-tekst: 16px;
+  --fs-sub: 15px;
+  --fs-klein: 14px;
+  --fs-label: 12px;
+  --fs-knop: 17px;
+}
+
+/* hero */
+.onboarding .paywall__een-kop,
+.onboarding .bf-plan__kop,
+.onboarding .doelscherm__titel {
+  font-size: var(--fs-hero);
+  font-weight: 800;
+  font-style: normal;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+.onboarding .paywall__social-getal {
+  font-size: var(--fs-hero);
+}
+
+/* titel */
+.onboarding .onboarding__title,
+.onboarding .paywall__h2,
+.onboarding .paywall__h2--groot,
+.onboarding .paywall__social-title {
+  font-size: var(--fs-titel);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+.onboarding .bf-plan__eerste-naam,
+.onboarding .doelscherm__doel-tekst {
+  font-size: var(--fs-titel);
+  font-weight: 800;
+  font-style: normal;
+}
+
+/* kaartkop */
+.onboarding .paywall__review-title,
+.onboarding .mplan__naam,
+.onboarding .bf-plan__regel strong {
+  font-size: var(--fs-kaart);
+}
+
+/* tekst */
+.onboarding .onboarding__option-label,
+.onboarding .paywall__checks li,
+.onboarding .paywall__review-text,
+.onboarding .paywall__faq-q,
+.onboarding .bf-plan__regel-tekst,
+.onboarding .doelscherm__tekst,
+.onboarding .bf-review blockquote {
+  font-size: var(--fs-tekst);
+}
+
+/* sub (grijs, nooit schuin) */
+.onboarding .onboarding__subtitle,
+.onboarding .bf-info__sub,
+.onboarding .paywall__een-sub,
+.onboarding .paywall__social-sub,
+.onboarding .doelscherm__sub {
+  font-size: var(--fs-sub);
+  font-style: normal;
+  line-height: 1.45;
+}
+
+/* klein */
+.onboarding .bf-plan__eerste-details,
+.onboarding .bf-plan__eerste-label,
+.onboarding .doelscherm__schatting,
+.onboarding .email-stap__klein,
+.onboarding .paywall__faq-meer,
+.onboarding .paywall__faq-a,
+.onboarding .paywall__een-score {
+  font-size: var(--fs-klein);
+}
+
+/* label */
+.onboarding .bf-plan__kopje,
+.onboarding .mplan__kopje,
+.onboarding .doelscherm__label,
+.onboarding .doelscherm__week {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* knoppen: overal even groot, gewone schrijfwijze */
+.onboarding .onboarding__btn,
+.onboarding .onboarding__paywall-cta .onboarding__btn,
+.onboarding .paywall__een-knop {
+  font-size: var(--fs-knop);
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* klein (vervolg): prijsregels, dagnamen, chips, bijschriften */
+.onboarding .mplan__regel,
+.onboarding .mplan__regel s,
+.onboarding .mplan__dag,
+.onboarding .bf-plan__dagnaam,
+.onboarding .bf-plan__label,
+.onboarding .bf-review figcaption,
+.onboarding .doel-onbekend {
+  font-size: var(--fs-klein);
+}
+.onboarding .mplan__maand {
+  font-size: var(--fs-kaart);
+}
+
+.onboarding .doelscherm__sub { text-align: center; }
+.onboarding .paywall__een-score { flex-wrap: wrap; }
