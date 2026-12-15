@@ -3451,3 +3451,34 @@
 .bf-plan__eerste-details { font-size: 0.88rem; }
 .bf-plan__regels { padding: 16px; gap: 14px; }
 .bf-plan__regel { line-height: 1.35; }
+
+/* Roel 15-12: titel altijd vast bovenaan in de hele onboarding, daaronder van boven naar beneden.
+   Regel voor nieuwe schermen: geen verticaal centreren meer. */
+.onboarding__content--center,
+.onboarding__content--align-top {
+  justify-content: flex-start;
+  padding-top: 24px;
+}
+.onboarding__content--center > :first-child,
+.onboarding__content--align-top > :first-child {
+  margin-top: 0;
+}
+
+/* Roel 15-12: elke punt onder "Zo halen we je doel" in een eigen kaart */
+.bf-plan__regels {
+  padding: 0;
+  gap: 10px;
+  background: none;
+  border-radius: 0;
+}
+.bf-plan__regel {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #2c2c2e;
+  align-items: center;
+}
+/* Schermen zonder voortgangsbalk (info/review): titel op dezelfde hoogte als bij de vragen */
+.onboarding__header + .onboarding__content--center,
+.onboarding__header + .onboarding__content--align-top {
+  padding-top: 44px;
+}
