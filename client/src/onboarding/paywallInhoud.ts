@@ -180,8 +180,11 @@ export const MOLLIE = {
   knop: `PROBEER 7 DAGEN VOOR ${PROEF_BEDRAG}`,
   emailLabel: 'Je e-mailadres (hiermee log je in de app in)',
   emailFout: 'Vul een geldig e-mailadres in, bijvoorbeeld naam@gmail.com.',
-  faqProef: `Kies je het jaarabonnement, dan probeer je Gymlads 7 dagen voor ${PROEF_BEDRAG}. Die ${PROEF_BEDRAG} betaal je vandaag. Zeg je op tijdens je proef, dan betaal je verder niks. Zeg je niet op, dan betaal je na 7 dagen €99,99 voor een jaar.`,
-  faqVerschil: `Met het jaarabonnement probeer je Gymlads eerst 7 dagen voor ${PROEF_BEDRAG}, en betaal je daarna €99,99 per jaar. Dat is €8,33 per maand. Met het maandabonnement betaal je €17,99 per maand, zonder proefperiode, en zeg je elke maand op.`,
+  // Basisflow 15-12: drie plannen, elk met een proefweek van €1 (feitelijk gelijk aan de Mollie-plannen).
+  faqProef: `Je probeert Gymlads 7 dagen voor ${PROEF_BEDRAG}, bij elk abonnement. Die ${PROEF_BEDRAG} betaal je vandaag. Zeg je op tijdens je proefweek, dan betaal je verder niks. Zeg je niet op, dan loopt na 7 dagen het abonnement dat je kiest: €99,99 per jaar, €39,99 per 3 maanden of €17,99 per maand.`,
+  faqVerschilVraag: 'Wat is het verschil tussen de abonnementen?',
+  faqVerschil: `Bij alle drie probeer je Gymlads eerst 7 dagen voor ${PROEF_BEDRAG}. Daarna betaal je €99,99 per jaar (€8,33 per maand), €39,99 per 3 maanden (€13,33 per maand) of €17,99 per maand. Hoe langer je kiest, hoe minder je per maand betaalt.`,
+  faqOpzeggen: 'Dat doe je zelf in de app: Profiel > tandwiel (Instellingen) > Abonnement opzeggen. Mailen naar info@gymlads.nl kan ook. Zeg je op tijdens je proefweek, dan betaal je verder niks. Daarna loopt je abonnement tot het einde van de periode die je al betaald hebt.',
 }
 
 /**

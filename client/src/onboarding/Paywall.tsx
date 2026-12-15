@@ -443,7 +443,7 @@ export default function Paywall(paywallProps: PaywallProps) {
                   aria-controls={`faq-${i}`}
                   onClick={() => setOpenFaq(open ? null : i)}
                 >
-                  <span>{item.vraag}</span>
+                  <span>{props.provider === 'mollie' && item.antwoord === FAQ_VERSCHIL ? MOLLIE.faqVerschilVraag : item.vraag}</span>
                   <ChevronDown size={20} className="paywall__faq-arrow" aria-hidden="true" />
                 </button>
                 {open && (
@@ -452,7 +452,9 @@ export default function Paywall(paywallProps: PaywallProps) {
                       ? MOLLIE.faqProef
                       : props.provider === 'mollie' && item.antwoord === FAQ_VERSCHIL
                         ? MOLLIE.faqVerschil
-                        : item.antwoord}
+                        : props.provider === 'mollie' && item.vraag === 'Hoe zeg ik mijn abonnement op?'
+                          ? MOLLIE.faqOpzeggen
+                          : item.antwoord}
                   </div>
                 )}
               </div>
