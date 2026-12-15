@@ -1,3 +1,4 @@
+import { isGeldigEmail } from './EmailStap'
 import { useState } from 'react'
 import { Check, ChevronDown, Gift, Star } from 'lucide-react'
 import PaymentLogos from './components/PaymentLogos'
@@ -48,6 +49,8 @@ interface PaywallProps {
   onEmail?: (email: string) => void
   /** Foutmelding bij het e-mailveld (alleen Mollie). */
   emailFout?: string | null
+  /** Was het e-mailadres al bekend toen de paywall openging? Dan geen e-mailveld. */
+  emailVooraf?: boolean
 }
 
 /** E-mailveld op de paywall: alleen bij Mollie (die vraagt het zelf niet). */
@@ -133,7 +136,7 @@ function BetaalblokKeuze(props: PaywallProps & { positie: CtaPositie }) {
 
       <p className="paywall__smallprint">{gekozen.kleineTekst}</p>
 
-      {props.provider === 'mollie' && <MollieEmail {...props} />}
+      {props.provider === 'mollie' && !props.emailVooraf && <MollieEmail {...props} />}
       {fout?.positie === positie && <div className="onboarding__error">{fout.tekst}</div>}
       <button
         type="button"
@@ -209,7 +212,7 @@ function BetaalblokEenPlan(props: BlokProps) {
         </p>
       </div>
 
-      {mollie && <MollieEmail {...props} />}
+      {mollie && !props.emailVooraf && <MollieEmail {...props} />}
       {fout?.positie === positie && <div className="onboarding__error">{fout.tekst}</div>}
       <button
         type="button"
@@ -307,8 +310,11 @@ function Sterren() {
   )
 }
 
-export default function Paywall(props: PaywallProps) {
+export default function Paywall(paywallProps: PaywallProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(null)
+  // Vastgelegd bij openen: anders verdwijnt het veld al tijdens het typen.
+  const [emailVooraf] = useState(() => isGeldigEmail(paywallProps.email ?? ''))
+  const props = { ...paywallProps, emailVooraf }
 
   return (
     <div className="paywall">

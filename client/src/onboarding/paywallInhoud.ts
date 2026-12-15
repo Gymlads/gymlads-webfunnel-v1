@@ -157,11 +157,13 @@ export const FAQ_VERSCHIL =
  * Teksten voor bezoekers die via Mollie betalen (MOLLIE_AANDEEL in Cloudflare, Roel 14-12-2026).
  * Bij Mollie start de proef met €1 (Roel 14-12): Mollie toont pas vanaf €0,02 alle
  * betaalmethodes (ook Bancontact), en dan is €1 eerlijker uit te leggen dan €0,02.
- * Mollie vraagt zelf geen e-mailadres, daarom staat er een e-mailveld op de paywall.
+ * Mollie vraagt zelf geen e-mailadres. Is het al bekend (e-mailstap in de quiz), dan staat er
+ * geen e-mailveld op de paywall (Roel 15-12); anders nog wel, als vangnet.
  */
 export const MOLLIE = {
-  kop: `Probeer 7 dagen voor ${PROEF_BEDRAG}`,
-  sub: `Je eerste 7 dagen kosten ${PROEF_BEDRAG}. Opzeggen kan altijd.`,
+  // Zelfde teksten als de live Stripe-paywall, met €1 (Roel 15-12: "zoals die werkte, met de huidige teksten").
+  kop: `Probeer vandaag voor ${PROEF_BEDRAG}`,
+  sub: `De eerste 7 dagen kosten ${PROEF_BEDRAG}. Opzeggen kan altijd.`,
   knop: `PROBEER 7 DAGEN VOOR ${PROEF_BEDRAG}`,
   emailLabel: 'Je e-mailadres (hiermee log je in de app in)',
   emailFout: 'Vul een geldig e-mailadres in, bijvoorbeeld naam@gmail.com.',
