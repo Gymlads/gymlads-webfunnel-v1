@@ -148,12 +148,11 @@ export default function Doelscherm({ data }: { data: OnboardingData }) {
   const getalTekst = doelGetalTekst(data)
   // Afvallen/Sterker met getal ("5 kg afvallen", "Bankdrukken 80 kg"), anders de naam van het gekozen doel.
   const doelBlok = getalTekst?.blok ?? doelKeuze(data)
-  const chips = planChips(data)
   const stappen = mijlpalen(data)
 
   return (
     <div className="doelscherm">
-      <h1 className="doelscherm__titel">Zo haal jij je doel</h1>
+      <h1 className="doelscherm__titel">Dit is jouw doel</h1>
       <p className="doelscherm__sub">Gemaakt op jouw antwoorden.</p>
 
       <div className="doelscherm__doel">
@@ -164,19 +163,7 @@ export default function Doelscherm({ data }: { data: OnboardingData }) {
         <DoelIcoon doel={doelKeuze(data)} />
       </div>
 
-      {chips.length > 0 && (
-        <>
-          <span className="doelscherm__label">Jouw plan</span>
-          <div className="doelscherm__chips">
-            {chips.map((chip) => (
-              <span key={chip} className="doelscherm__chip">
-                {chip}
-              </span>
-            ))}
-          </div>
-        </>
-      )}
-
+      {/* Plan-chips staan sinds de basisflow (15-12) op "Jouw plan staat klaar" */}
       <span className="doelscherm__label">Jouw mijlpalen</span>
       <ol className="doelscherm__mijlpalen">
         {stappen.map((stap, i) => (

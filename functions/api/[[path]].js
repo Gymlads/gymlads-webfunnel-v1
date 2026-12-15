@@ -397,7 +397,9 @@ async function appBetalen(request, env) {
   const userId = Number(body?.user_id)
   if (!email || !Number.isInteger(userId) || userId <= 0) return json({ error: 'ongeldige aanvraag' }, 400)
   if (kiesAppProvider(env, { userId, email }) !== 'mollie') return json({ provider: 'stripe' })
-  const plan = body?.plan === 'maand' ? 'maand' : body?.had_trial ? 'jaar_zonder_proef' : 'jaar'
+  // Basisflow 15-12: jaar, kwartaal en maand, elk met €1-proef; proef gehad = '<plan>_zonder_proef'
+  const basis = body?.plan === 'maand' || body?.plan === 'kwartaal' ? body.plan : 'jaar'
+  const plan = body?.had_trial ? `${basis}_zonder_proef` : basis
   const origin = new URL(request.url).origin
   const start = await mollieFunctie(env, 'start', {
     plan,
@@ -435,9 +437,11 @@ async function createCheckoutSession(request, env, waitUntil) {
   }
 
   const stripe = getStripe(env)
-  // Jaar (€99,99, 7 dagen proef) of maand (€17,99, geen proef). Onbekend = jaar.
-  const plan = body?.plan === 'maand' ? 'maand' : 'jaar'
-  const skipTrial = plan === 'maand' || shouldSkipTrial(metadata, body?.skipTrial)
+  // Jaar (€99,99), kwartaal (€39,99, alleen Mollie) of maand (€17,99). Onbekend = jaar.
+  // Stripe: maand zonder proef. Mollie (basisflow 15-12): alle drie met de €1-proef.
+  const plan = body?.plan === 'maand' || body?.plan === 'kwartaal' ? body.plan : 'jaar'
+  const eerderProef = shouldSkipTrial(metadata, body?.skipTrial)
+  let skipTrial = plan === 'maand' || eerderProef
   const submissionId = crypto.randomUUID()
   const enrichedMetadata = sanitizeStripeMetadata({
     ...metadata,
@@ -450,6 +454,14 @@ async function createCheckoutSession(request, env, waitUntil) {
 
   const meting0 = body?.meting && typeof body.meting === 'object' ? body.meting : null
   const provider = kiesProvider(env, { sessie: meting0?.sessie, test: meting0?.test === true, wens: body?.betaal })
+  if (provider === 'mollie') {
+    skipTrial = eerderProef
+    enrichedMetadata.skip_trial = skipTrial ? 'true' : 'false'
+  }
+  // Kwartaal bestaat niet in Stripe: nooit stil een ander plan rekenen.
+  if (provider === 'stripe' && plan === 'kwartaal') {
+    return json({ error: 'Dit plan kan nu niet. Kies jaar of maand.' }, 400)
+  }
 
   if (provider === 'stripe' && (!stripe || !env.STRIPE_PRICE_ID)) {
     return json({ demo: true, submissionId, skipTrial, plan })
@@ -618,7 +630,8 @@ const AL_LID_TEKST = 'Met dit e-mailadres heb je al een Gymlads-abonnement. Log 
 async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissionId, enrichedMetadata, abonnementMetadata, doel, sessieId, herkomst, meting, clientUrl }) {
   const email = geldigEmail(body?.email)
   if (!email) return json({ error: 'Vul je e-mailadres in', veld: 'email' }, 400)
-  const molliePlan = plan === 'maand' ? 'maand' : skipTrial ? 'jaar_zonder_proef' : 'jaar'
+  // Proef gehad: '<plan>_zonder_proef' (Edge Function mollie kent jaar/kwartaal/maand, basisflow 15-12)
+  const molliePlan = skipTrial ? `${plan}_zonder_proef` : plan
   const quiz = buildN8nPayloadFromMetadata(enrichedMetadata, { email, subscribedInt: 1 })
   let start
   try {

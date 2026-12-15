@@ -54,7 +54,7 @@ const BASE_STEPS: StepId[] = [
 // E-mailstap (sinds 21-10) staat uit sinds 20-11-2026 (Roel): 20% haakte daar
 // af. Stripe vraagt het e-mailadres nu zelf, net als in oktober. Weer aanzetten:
 // EMAILSTAP_AAN op true. Op die plek staat nu het scherm "Zo haal jij je doel".
-export const EMAILSTAP_AAN = false
+export const EMAILSTAP_AAN = true // EV terug in de basisflow (Roel 15-12-2026)
 
 // Laadscherm "We maken jouw plan" vóór "Jouw persoonlijk plan staat klaar"
 // (briefing activatie na betaling, hoofdstuk 6). Gaat live als losse test na
@@ -81,8 +81,10 @@ function tailSteps(): StepId[] {
   return [
     'info-schedule',
     'info-feedback',
-    ...(EMAILSTAP_AAN ? (['email'] as StepId[]) : (['doelscherm'] as StepId[])),
+    'doelscherm',
     ...(laadschermAan() ? (['laadscherm'] as StepId[]) : []),
+    // EV (basisflow 15-12): e-mailvraag na het laadscherm, vóór "Jouw plan staat klaar"
+    ...(EMAILSTAP_AAN ? (['email'] as StepId[]) : []),
     'plan-ready',
     'paywall',
   ]

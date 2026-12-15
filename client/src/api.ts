@@ -66,7 +66,7 @@ async function parseJsonResponse<T>(response: Response): Promise<T> {
 export async function createCheckoutSession(
   data: OnboardingData,
   email?: string,
-  plan: 'jaar' | 'maand' = 'jaar',
+  plan: 'jaar' | 'kwartaal' | 'maand' = 'jaar',
 ): Promise<CheckoutResponse> {
   const body = JSON.stringify({
     metadata: toStripeMetadata(data),

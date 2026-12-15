@@ -8,7 +8,8 @@
  * (€17,99/maand, geen proef). Geen kortingsbon meer.
  * Rekensom: 12 × €17,99 = €215,88, jaar is 53,7% goedkoper, dus "Bespaar 50%" klopt.
  */
-export type Plan = 'jaar' | 'maand'
+/** Kwartaal alleen via Mollie (basisflow 15-12-2026). */
+export type Plan = 'jaar' | 'kwartaal' | 'maand'
 
 /**
  * Betaalde proefweek (Roel 29-10, advies Max): wie het jaar kiest, betaalt bij de
@@ -54,6 +55,17 @@ export const PLANNEN: Record<
     // ⚠️ Laten checken door een jurist (opdracht deel 4c)
     kleineTekst:
       `Vandaag betaal je ${BETAALDE_PROEF ? `${PROEF_BEDRAG} voor je proefweek` : '€0'}. Na 7 dagen betaal je €99,99 voor een jaar. Opzeggen kan altijd tijdens je proef. Na het eerste jaar is je abonnement maandelijks opzegbaar.`,
+  },
+  // Alleen voor de volledigheid van het type: de Stripe-paywall toont kwartaal niet.
+  kwartaal: {
+    naam: 'Kwartaalabonnement',
+    label: null,
+    prijs: '€0,44',
+    prijsEenheid: '/ dag',
+    onderPrijs: '€39,99 per 3 maanden',
+    proef: null,
+    knop: 'GA VERDER',
+    kleineTekst: '',
   },
   maand: {
     naam: 'Maandabonnement',
@@ -163,7 +175,8 @@ export const FAQ_VERSCHIL =
 export const MOLLIE = {
   // Zelfde teksten als de live Stripe-paywall, met €1 (Roel 15-12: "zoals die werkte, met de huidige teksten").
   kop: `Probeer vandaag voor ${PROEF_BEDRAG}`,
-  sub: `De eerste 7 dagen kosten ${PROEF_BEDRAG}. Opzeggen kan altijd.`,
+  // Basisflow 15-12 (betaalscherm 22, variant B2)
+  sub: 'Train 7 dagen met jouw persoonlijke plan. Opzeggen kan altijd.',
   knop: `PROBEER 7 DAGEN VOOR ${PROEF_BEDRAG}`,
   emailLabel: 'Je e-mailadres (hiermee log je in de app in)',
   emailFout: 'Vul een geldig e-mailadres in, bijvoorbeeld naam@gmail.com.',
@@ -229,3 +242,26 @@ export const VOORWAARDEN_URL = 'https://gymlads.nl/algemene-voorwaarden'
 export const PRIVACY_URL = 'https://gymlads.nl/privacy-policy'
 export const APP_STORE_URL = 'https://apps.apple.com/nl/app/gymlads/id6763741678'
 export const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.gymlads.app'
+
+/**
+ * Betaalscherm 22 met 3 plannen (basisflow 15-12-2026, variant B2). Alleen bij Mollie.
+ * Alle plannen: 7 dagen voor €1, daarna het bedrag. Bedragen moeten gelijk zijn aan de
+ * Edge Function mollie (PLANNEN: jaar 9999, kwartaal 3999, maand 1799).
+ */
+export const MOLLIE_PLANNEN: ReadonlyArray<{
+  id: Plan
+  naam: string
+  oud?: string
+  regel: string
+  perMaand: string
+  perDag: string
+}> = [
+  { id: 'jaar', naam: 'Jaar', oud: '€ 215,88', regel: '€ 99,99 per jaar', perMaand: '€ 8,33', perDag: '€ 0,27 per dag' },
+  { id: 'kwartaal', naam: 'Kwartaal', regel: '€ 39,99 per 3 maanden', perMaand: '€ 13,33', perDag: '€ 0,44 per dag' },
+  { id: 'maand', naam: 'Maand', regel: '€ 17,99 per maand', perMaand: '€ 17,99', perDag: '€ 0,59 per dag' },
+]
+
+/** Eindejaarsactie-badge + doorgestreept bedrag op de jaarkaart t/m 31-12-2026 (Nederlandse tijd). */
+export function eindejaarsactieLoopt(nu = new Date()): boolean {
+  return nu.getTime() < Date.parse('2027-01-01T00:00:00+01:00')
+}

@@ -14,6 +14,8 @@ import {
   FAQ_VERSCHIL,
   MOLLIE,
   PLANNEN,
+  MOLLIE_PLANNEN,
+  eindejaarsactieLoopt,
   PRIVACY_URL,
   type Plan,
   REVIEWS,
@@ -168,6 +170,49 @@ function Betaalblok(props: BlokProps) {
   return PAYWALL_VERSIE === 'een-plan' ? <BetaalblokEenPlan {...props} /> : <BetaalblokKeuze {...props} />
 }
 
+// Betaalscherm 22, basisflow 15-12-2026 (variant B2): drie plannen onder elkaar, jaar vooraf
+// gekozen. Hele kaart is klikbaar. Badge + doorgestreept bedrag alleen op jaar, t/m 31-12.
+function MolliePlannen({ plan, positie, onKiesPlan }: BlokProps) {
+  const actie = eindejaarsactieLoopt()
+  return (
+    <div className="mplan">
+      <span className="mplan__kopje">Kies je plan</span>
+      <div className="mplan__lijst" role="radiogroup" aria-label="Kies je plan">
+        {MOLLIE_PLANNEN.map((p) => {
+          const aan = plan === p.id
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="radio"
+              aria-checked={aan}
+              data-plan={p.id}
+              className={`mplan__kaart${aan ? ' mplan__kaart--aan' : ''}`}
+              onClick={() => onKiesPlan(p.id, positie)}
+            >
+              {p.id === 'jaar' && actie && <span className="mplan__badge">{EEN_PLAN.badge}</span>}
+              <span className={`mplan__bol${aan ? ' mplan__bol--aan' : ''}`} aria-hidden="true" />
+              <span className="mplan__links">
+                <span className="mplan__naam">{p.naam}</span>
+                <span className="mplan__regel">
+                  {p.oud && actie && <s>{p.oud}</s>} {p.regel}
+                </span>
+              </span>
+              <span className="mplan__rechts">
+                <span className="mplan__maand">
+                  {p.perMaand}
+                  <small> /mnd</small>
+                </span>
+                <span className="mplan__dag">{p.perDag}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 // Oude opbouw terug (Roel 10-11, voorbeeld VOORSTEL-v7): één kop, één jaarplan, één knop.
 // Alleen tekst en opmaak: de knop roept dezelfde onCheckout aan als "GA VERDER" met
 // het jaar gekozen (plan staat standaard op 'jaar' en is hier niet te wisselen).
@@ -189,6 +234,9 @@ function BetaalblokEenPlan(props: BlokProps) {
         </span>
       </p>
 
+      {mollie && !uitnodiging ? (
+        <MolliePlannen {...props} />
+      ) : (
       <div className="paywall__een-plan" data-plan="jaar">
         <span className="paywall__een-badge">
           {uitnodiging
@@ -211,6 +259,7 @@ function BetaalblokEenPlan(props: BlokProps) {
           )}
         </p>
       </div>
+      )}
 
       {mollie && !props.emailVooraf && <MollieEmail {...props} />}
       {fout?.positie === positie && <div className="onboarding__error">{fout.tekst}</div>}

@@ -22,7 +22,6 @@ import {
 import OnboardingLayout from './components/OnboardingLayout'
 import NextButton from './components/NextButton'
 import OptionButton from './components/OptionButton'
-import GoalsComparisonChart from './components/GoalsComparisonChart'
 import { DoelAdvies, DoelStepper, DoelZoneBalk } from './components/DoelStepper'
 import { GewichtVak, leesGewicht } from './components/GewichtVraag'
 import {
@@ -49,6 +48,7 @@ import {
 import EmailStap from './EmailStap'
 import Doelscherm from './Doelscherm'
 import WebLaadscherm from './WebLaadscherm'
+import { InfoScherm, PlanKlaar, Review, REVIEW_BO, REVIEW_IMGISSA, StaafGrafiek } from './BasisflowSchermen'
 import Paywall, { type CtaPositie } from './Paywall'
 import { STANDAARD_PLAN, type Plan } from './paywallInhoud'
 import { bewaarAntwoorden, leesAntwoorden } from './bewaren'
@@ -72,10 +72,8 @@ import {
 } from './useOnboardingSteps'
 import './onboarding.css'
 import personalizationImage from './assets/02-personalization.png'
-import consistencyImage from './assets/03-consistency.png'
 import experienceImage from './assets/04-experience.png'
 import scheduleImage from './assets/06-schedule.png'
-import planReadyImage from './assets/07-plan-ready.png'
 
 const DEFAULT_PAGE_BG = '#171719'
 
@@ -174,6 +172,8 @@ export default function OnboardingWizard() {
     // die staat al in trechter_web_stappen(); 'gewicht' zou de database negeren.
     meetStap(stepId === 'gewicht' ? 'stats' : stepId, currentIndex >= 0 ? currentIndex + 1 : undefined, data)
     if (stepId === 'laadscherm') pushGtmEvent('laadscherm_web_getoond')
+    // EV (basisflow 15-12): eigen event; de trechter telt deze stap als 'email' (staat al in trechter_web_stappen)
+    if (stepId === 'email') pushGtmEvent('email-question')
   }, [stepId])
 
   useEffect(() => {
@@ -477,15 +477,9 @@ export default function OnboardingWizard() {
           centered
           footer={<NextButton onClick={() => navigateNext()} />}
         >
-          <h1 className="onboarding__title">Meer consistentie</h1>
-          <p className="onboarding__body-text">
-            Een persoonlijk schema zorgt voor tot 40% meer consistentie dan een generiek plan.
-          </p>
-          <img
-            className="onboarding__info-stock-image"
-            src={consistencyImage}
-            alt="Voortgang en consistentie"
-          />
+          <InfoScherm kop="Word elke week sterker" sub="Na elke workout past je coach je gewichten aan.">
+            <StaafGrafiek />
+          </InfoScherm>
         </OnboardingLayout>
       )
 
@@ -824,11 +818,12 @@ export default function OnboardingWizard() {
           centered
           footer={<NextButton onClick={() => navigateNext()} />}
         >
-          <h1 className="onboarding__title onboarding__title--goals">
-            Mensen die hun doelen vastleggen én voortgang bijhouden behalen dit 76% vaker
-          </h1>
-          <GoalsComparisonChart />
-          <p className="onboarding__subtitle onboarding__goals-subtitle">Behaal jouw doelen.</p>
+          <InfoScherm
+            kop="Blijf consistent"
+            sub="Een schema helemaal op jou afgestemd, en een coach die je elke week motiveert."
+          >
+            <Review review={REVIEW_IMGISSA} />
+          </InfoScherm>
         </OnboardingLayout>
       )
 
@@ -1109,12 +1104,12 @@ export default function OnboardingWizard() {
           centered
           footer={<NextButton onClick={() => navigateNext()} />}
         >
-          <p className="onboarding__stat-big">95%</p>
-          <p className="onboarding__feedback-text">
-            Van de mensen met regelmatige check-ins en feedbackmomenten
-          </p>
-          <div className="onboarding__highlight-box">Behaalt uiteindelijk zijn doel</div>
-          <p className="onboarding__feedback-text">Zonder is dat maar 35%.</p>
+          <InfoScherm
+            kop="Weet precies wat je moet doen"
+            sub="Je training staat klaar, met uitleg per oefening en een coach voor je vragen."
+          >
+            <Review review={REVIEW_BO} />
+          </InfoScherm>
         </OnboardingLayout>
       )
 
@@ -1138,18 +1133,9 @@ export default function OnboardingWizard() {
           {...layoutProps}
           alignTop
           planReady
-          footer={<NextButton label="Bekijk mijn plan" onClick={() => navigateNext()} />}
+          footer={<NextButton label="Ontvang mijn plan" onClick={() => navigateNext()} />}
         >
-          <img
-            className="onboarding__info-stock-image onboarding__info-stock-image--plan"
-            src={planReadyImage}
-            alt="Plan klaar"
-          />
-          <h1 className="onboarding__plan-ready-title">Jouw persoonlijk plan staat klaar</h1>
-          <p className="onboarding__plan-ready-body">
-            Op basis van jouw doelen, voorkeuren en trainingsdagen hebben we een trainingsplan
-            gebouwd dat je helpt de resultaten te behalen die jij wilt — en consistent te blijven.
-          </p>
+          <PlanKlaar data={data} />
         </OnboardingLayout>
       )
 

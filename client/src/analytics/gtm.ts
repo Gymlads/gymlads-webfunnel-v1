@@ -42,17 +42,18 @@ export function trackEmailSubmitted(herinneringen: boolean) {
 }
 
 /** Betaalknop op de paywall: 'boven' (blok 2) of 'onder' (blok 5), met het gekozen plan. */
-export function trackPaywallCta(positie: 'boven' | 'onder', plan: 'jaar' | 'maand') {
+export function trackPaywallCta(positie: 'boven' | 'onder', plan: 'jaar' | 'kwartaal' | 'maand') {
   pushGtmEvent('paywall_cta_click', { cta_position: positie, plan: planVoorGtm(plan), browser: browserSoort() })
 }
 
 // In GTM heet het plan year/month (opdracht Roel 26-10-2026).
-function planVoorGtm(plan: 'jaar' | 'maand'): 'year' | 'month' {
-  return plan === 'maand' ? 'month' : 'year'
+// Kwartaal (basisflow 15-12) heet 'quarter'.
+function planVoorGtm(plan: 'jaar' | 'kwartaal' | 'maand'): 'year' | 'quarter' | 'month' {
+  return plan === 'maand' ? 'month' : plan === 'kwartaal' ? 'quarter' : 'year'
 }
 
 /** Tik op een plankaart: `plan_selected` met plan = year | month. */
-export function trackPlanSelected(plan: 'jaar' | 'maand', positie: 'boven' | 'onder') {
+export function trackPlanSelected(plan: 'jaar' | 'kwartaal' | 'maand', positie: 'boven' | 'onder') {
   pushGtmEvent('plan_selected', { plan: planVoorGtm(plan), cta_position: positie, browser: browserSoort() })
 }
 

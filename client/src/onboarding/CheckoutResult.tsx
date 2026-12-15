@@ -144,7 +144,10 @@ export function CheckoutSuccess() {
   const [sessionId] = useState(() => new URLSearchParams(window.location.search).get('session_id'))
   const [upsell, setUpsell] = useState<UpsellStand>('verborgen')
   // plan staat in de terug-URL van Stripe (functions/api: success_url)
-  const [maand] = useState(() => new URLSearchParams(window.location.search).get('plan') === 'maand')
+  const [planUitLink] = useState(() => new URLSearchParams(window.location.search).get('plan'))
+  const [viaMollie] = useState(() => new URLSearchParams(window.location.search).get('provider') === 'mollie')
+  // Stripe-maand start zonder proef; bij Mollie starten alle plannen met de €1-proef (basisflow 15-12).
+  const maand = planUitLink === 'maand' && !viaMollie
 
   // Mollie: terug met ?provider=mollie&start=<id>. Mollie stuurt ook na een mislukte of
   // afgebroken betaling hierheen, dus eerst de status vragen (zie functions/api checkoutRedeem).
@@ -197,7 +200,7 @@ export function CheckoutSuccess() {
     pushGtmEvent('checkout_success', {
       page_path: '/checkout/success',
       stripe_session_id: sessionId ?? undefined,
-      plan: maand ? 'month' : 'year',
+      plan: planUitLink === 'maand' ? 'month' : planUitLink === 'kwartaal' ? 'quarter' : 'year',
       ...(mollieStart ? { provider: 'mollie' } : {}),
     })
 
@@ -304,7 +307,7 @@ export function CheckoutSuccess() {
         </span>
         <h1 className="bedankt__titel">{maand ? 'Je abonnement is gestart' : 'Je proef is gestart'}</h1>
         <p className="bedankt__sub">
-          Je antwoorden staan klaar in de app. Log in met het e-mailadres waarmee je net betaalde.
+          {viaMollie && !maand ? 'Je proefweek van €1 loopt. Je plan staat klaar in de app.' : 'Je antwoorden staan klaar in de app.'} Log in met het e-mailadres waarmee je net betaalde.
         </p>
 
         {upsell === 'gekocht' && <p className="checkout-upsell__gelukt">{UPSELL.gelukt}</p>}

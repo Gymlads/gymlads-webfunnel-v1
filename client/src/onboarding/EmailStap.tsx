@@ -1,5 +1,4 @@
 import { FormEvent, useState } from 'react'
-import { PRIVACY_URL } from './paywallInhoud'
 
 // Stap vóór "plan-ready": e-mailadres vragen, zoals Fitbod (v3, 21-10-2026).
 // Het adres gaat mee naar Stripe (vooraf ingevuld) en wordt als lead bewaard.
@@ -18,7 +17,8 @@ interface EmailStapProps {
 
 export default function EmailStap({ email: startEmail, herinneringen: startVinkje, onVerder }: EmailStapProps) {
   const [email, setEmail] = useState(startEmail)
-  const [vinkje, setVinkje] = useState(startVinkje)
+  // Geen vinkje meer: het scherm zegt dat we plan en tips sturen en dat afmelden altijd kan.
+  const vinkje = startVinkje || true
   const [fout, setFout] = useState('')
 
   function verstuur(event: FormEvent) {
@@ -35,17 +35,12 @@ export default function EmailStap({ email: startEmail, herinneringen: startVinkj
   return (
     <form className="email-stap" onSubmit={verstuur} noValidate>
       <div className="email-stap__body">
-        <h1 className="onboarding__title">Je schema is bijna klaar!</h1>
-        <p className="onboarding__subtitle">
-          Vul je e-mailadres in om je persoonlijke schema te ontgrendelen.
-        </p>
-
-        <label className="email-stap__label" htmlFor="email-stap-input">
-          E-mailadres
-        </label>
+        {/* EV, basisflow 15-12-2026 (Roel): teksten letterlijk uit de opdracht */}
+        <h1 className="onboarding__title">Waar sturen we je plan naartoe?</h1>
+        <p className="onboarding__subtitle">Dan staat je plan ook in je mail.</p>
         <input
           id="email-stap-input"
-          className={`onboarding__text-input email-stap__input${fout ? ' email-stap__input--fout' : ''}`}
+          className={`onboarding__text-input email-stap__input email-stap__input--lime${fout ? ' email-stap__input--fout' : ''}`}
           type="email"
           inputMode="email"
           autoComplete="email"
@@ -53,7 +48,8 @@ export default function EmailStap({ email: startEmail, herinneringen: startVinkj
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="go"
-          placeholder="jij@voorbeeld.nl"
+          placeholder="je e-mailadres"
+          aria-label="Je e-mailadres"
           value={email}
           onChange={(e) => {
             setEmail(e.target.value)
@@ -68,23 +64,13 @@ export default function EmailStap({ email: startEmail, herinneringen: startVinkj
           </p>
         )}
 
-        <label className="email-stap__check">
-          <input type="checkbox" checked={vinkje} onChange={(e) => setVinkje(e.target.checked)} />
-          <span className="email-stap__box" aria-hidden="true" />
-          <span>Stuur me tips en een herinnering over mijn plan.</span>
-        </label>
+        <p className="email-stap__klein">We sturen je plan en tips om te beginnen. Afmelden kan altijd.</p>
       </div>
 
       <div className="email-stap__footer">
         <button type="submit" className="onboarding__btn email-stap__btn">
-          ONTGRENDEL MIJN SCHEMA
+          Verder
         </button>
-        <p className="email-stap__privacy">
-          We delen je e-mail nooit met anderen.{' '}
-          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
-            Privacybeleid
-          </a>
-        </p>
       </div>
     </form>
   )
