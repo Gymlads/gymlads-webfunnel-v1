@@ -3658,3 +3658,9 @@
 /* Roel 15-12: knop dichter bij de plannen (gat 42 -> 20 px), boven en onder */
 .onboarding .paywall__een .mplan { margin-bottom: 0; }
 .onboarding .paywall__een .mplan + button[data-cta-positie] { margin-top: 20px; }
+
+/* Roel 15-12: USP-koppen op "Jouw plan staat klaar" kleiner (15, vet) bij uitleg 14 */
+.onboarding .bf-plan__regel strong {
+  font-size: var(--fs-sub);
+  line-height: 1.3;
+}
