@@ -357,6 +357,11 @@ export default function OnboardingWizard() {
     } catch (err) {
       console.error('[checkout]', err)
       trackCheckoutWacht(positie, performance.now() - start, false)
+      if ((err as { veld?: string })?.veld === 'email' && err instanceof Error) {
+        setEmailFout(err.message)
+        setCheckoutBezig(null)
+        return
+      }
       setCheckoutFout({
         positie,
         tekst: 'Het lukt even niet om de betaalpagina te openen. Probeer het nog een keer.',

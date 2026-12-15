@@ -118,7 +118,10 @@ export async function createCheckoutSession(
     }
 
     if (!response.ok) {
-      throw new Error(result.error ?? `Checkout failed (${response.status})`)
+      const fout = new Error(result.error ?? `Checkout failed (${response.status})`) as Error & { veld?: string }
+      // Fout bij het e-mailveld (Mollie, bv. al lid): de paywall toont de tekst onder het veld
+      fout.veld = (result as { veld?: string }).veld
+      throw fout
     }
 
     return result

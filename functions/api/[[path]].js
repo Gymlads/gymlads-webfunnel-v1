@@ -418,7 +418,12 @@ async function mollieFunctie(env, pad, body, metGeheim = true) {
     body: JSON.stringify(body),
   })
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(`mollie/${pad} ${response.status}: ${data?.error ?? ''}`)
+  if (!response.ok) {
+    const fout = new Error(`mollie/${pad} ${response.status}: ${data?.error ?? ''}`)
+    fout.status = response.status
+    fout.code = data?.error
+    throw fout
+  }
   return data
 }
 
@@ -608,23 +613,32 @@ async function createCheckoutSession(request, env, waitUntil) {
 // Mollie: de betaalpagina komt van de Edge Function "mollie". Mollie vraagt zelf geen
 // e-mailadres, dus dat komt van de paywall (verplicht). De quiz-antwoorden gaan in
 // dezelfde vorm als bij Stripe naar n8n, maar pas na betalen (door de Edge Function).
+const AL_LID_TEKST = 'Met dit e-mailadres heb je al een Gymlads-abonnement. Log in de app in met dit e-mailadres.'
+
 async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissionId, enrichedMetadata, abonnementMetadata, doel, sessieId, herkomst, meting, clientUrl }) {
   const email = geldigEmail(body?.email)
   if (!email) return json({ error: 'Vul je e-mailadres in', veld: 'email' }, 400)
   const molliePlan = plan === 'maand' ? 'maand' : skipTrial ? 'jaar_zonder_proef' : 'jaar'
   const quiz = buildN8nPayloadFromMetadata(enrichedMetadata, { email, subscribedInt: 1 })
-  const start = await mollieFunctie(env, 'start', {
-    plan: molliePlan,
-    bron: 'web',
-    email,
-    quiz,
-    // Precies wat anders op de Stripe-checkout staat: n8n verwerkt Mollie zo als een Stripe-checkout
-    stripe_metadata: enrichedMetadata,
-    abonnement_meta: abonnementMetadata,
-    ts_code: abonnementMetadata.ts_code ?? null,
-    locale: 'nl',
-    terug_url: `${clientUrl}/checkout/success?provider=mollie&plan=${plan}`,
-  })
+  let start
+  try {
+    start = await mollieFunctie(env, 'start', {
+      plan: molliePlan,
+      bron: 'web',
+      email,
+      quiz,
+      // Precies wat anders op de Stripe-checkout staat: n8n verwerkt Mollie zo als een Stripe-checkout
+      stripe_metadata: enrichedMetadata,
+      abonnement_meta: abonnementMetadata,
+      ts_code: abonnementMetadata.ts_code ?? null,
+      locale: 'nl',
+      terug_url: `${clientUrl}/checkout/success?provider=mollie&plan=${plan}`,
+    })
+  } catch (fout) {
+    // Al lid (via Stripe of Mollie): niet nog een keer laten betalen.
+    if (fout?.status === 409) return json({ error: AL_LID_TEKST, veld: 'email' }, 409)
+    throw fout
+  }
   const checkoutId = `mollie:${start.start_id}`
   if (doel) {
     waitUntil(
