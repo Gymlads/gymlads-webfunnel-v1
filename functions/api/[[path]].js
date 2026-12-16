@@ -693,10 +693,48 @@ async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissio
 // zolang log_web_lead nog niet bestaat, gebeurt er niets.
 // E-mailstap: heeft dit adres al een abonnement? Dan daar al zeggen dat je in de app inlogt
 // (Roel 16-12), niet pas op de paywall. Bij twijfel (fout, geen Mollie) gewoon door: false.
+// Rem op /api/al-lid: per IP max AL_LID_MAX checks per AL_LID_VENSTER_S.
+// Daarboven antwoorden we gewoon { alLid: false } (fail open): een echte
+// bezoeker loopt nooit vast, de paywall (/start) weigert een dubbel abonnement
+// toch al, en wie e-mails wil aftasten krijgt na de limiet niets bruikbaars.
+// Best effort: geheugen per isolate + Cloudflare-cache per locatie; elke fout
+// in de rem laat de check gewoon door.
+const AL_LID_MAX = 8
+const AL_LID_VENSTER_S = 600
+const alLidTeller = new Map()
+
+async function alLidTeVeel(request) {
+  try {
+    const ip = request.headers.get('cf-connecting-ip') || ''
+    if (!ip) return false
+    const venster = Math.floor(Date.now() / 1000 / AL_LID_VENSTER_S)
+    const sleutel = `${ip}|${venster}`
+    if (alLidTeller.size > 5000) alLidTeller.clear()
+    const lokaal = (alLidTeller.get(sleutel) || 0) + 1
+    alLidTeller.set(sleutel, lokaal)
+    let aantal = lokaal
+    const cache = typeof caches !== 'undefined' ? caches.default : null
+    if (cache) {
+      const url = `https://al-lid-rem.intern/${encodeURIComponent(sleutel)}`
+      const oud = await cache.match(url)
+      const gedeeld = (oud ? Number(await oud.text()) || 0 : 0) + 1
+      await cache.put(url, new Response(String(gedeeld), { headers: { 'cache-control': `max-age=${AL_LID_VENSTER_S}` } }))
+      aantal = Math.max(aantal, gedeeld)
+    }
+    return aantal > AL_LID_MAX
+  } catch {
+    return false
+  }
+}
+
 async function alLidCheck(request, env) {
   const body = await request.json().catch(() => null)
   const email = geldigEmail(body?.email)
   if (!email || !mollieKlaar(env)) return json({ alLid: false })
+  if (await alLidTeVeel(request)) {
+    console.warn('[al-lid] limiet per IP bereikt')
+    return json({ alLid: false })
+  }
   try {
     const r = await mollieFunctie(env, 'al-lid', { email })
     return json({ alLid: r.alLid === true })
