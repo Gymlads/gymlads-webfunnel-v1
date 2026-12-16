@@ -222,3 +222,23 @@ export function saveLead(data: OnboardingData, email: string, herinneringen: boo
     // stil
   }
 }
+
+/** Heeft dit e-mailadres al een Gymlads-abonnement? Bij twijfel (fout, traag) false: nooit iemand tegenhouden. */
+export async function heeftAlAbonnement(email: string): Promise<boolean> {
+  try {
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), 4000)
+    const response = await fetch('/api/al-lid', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+      signal: ctrl.signal,
+    })
+    clearTimeout(timer)
+    if (!response.ok) return false
+    const data = (await response.json().catch(() => null)) as { alLid?: boolean } | null
+    return data?.alLid === true
+  } catch {
+    return false
+  }
+}

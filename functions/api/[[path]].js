@@ -691,6 +691,21 @@ async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissio
 // E-mailadres + antwoorden uit de e-mailstap bewaren als lead (Supabase-functie
 // log_web_lead), ook als er geen proef volgt. Antwoordt altijd meteen met 204;
 // zolang log_web_lead nog niet bestaat, gebeurt er niets.
+// E-mailstap: heeft dit adres al een abonnement? Dan daar al zeggen dat je in de app inlogt
+// (Roel 16-12), niet pas op de paywall. Bij twijfel (fout, geen Mollie) gewoon door: false.
+async function alLidCheck(request, env) {
+  const body = await request.json().catch(() => null)
+  const email = geldigEmail(body?.email)
+  if (!email || !mollieKlaar(env)) return json({ alLid: false })
+  try {
+    const r = await mollieFunctie(env, 'al-lid', { email })
+    return json({ alLid: r.alLid === true })
+  } catch (error) {
+    console.error('[al-lid]', error.message)
+    return json({ alLid: false })
+  }
+}
+
 async function lead(request, waitUntil) {
   try {
     const tekst = await request.text()
@@ -1136,6 +1151,8 @@ export async function onRequest({ request, env, waitUntil }) {
         return await herkomstOpslaan(request)
       case 'POST /api/lead':
         return await lead(request, opAchtergrond)
+      case 'POST /api/al-lid':
+        return await alLidCheck(request, env)
       case 'GET /api/checkout-redeem':
         return await checkoutRedeem(request, env, waitUntil)
       case 'POST /api/upsell':

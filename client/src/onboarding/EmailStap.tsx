@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import { heeftAlAbonnement } from '../api'
 
 // Stap vóór "plan-ready": e-mailadres vragen, zoals Fitbod (v3, 21-10-2026).
 // Het adres gaat mee naar Stripe (vooraf ingevuld) en wordt als lead bewaard.
@@ -20,15 +21,25 @@ export default function EmailStap({ email: startEmail, herinneringen: startVinkj
   // Geen vinkje meer: het scherm zegt dat we plan en tips sturen en dat afmelden altijd kan.
   const vinkje = startVinkje || true
   const [fout, setFout] = useState('')
+  const [bezig, setBezig] = useState(false)
 
-  function verstuur(event: FormEvent) {
+  async function verstuur(event: FormEvent) {
     event.preventDefault()
+    if (bezig) return
     const schoon = email.trim().toLowerCase()
     if (!isGeldigEmail(schoon)) {
       setFout('Vul een geldig e-mailadres in, bijvoorbeeld naam@gmail.com.')
       return
     }
     setFout('')
+    // Al lid? Dan hier al zeggen dat je in de app inlogt (Roel 16-12), niet pas op de paywall.
+    setBezig(true)
+    const alLid = await heeftAlAbonnement(schoon)
+    setBezig(false)
+    if (alLid) {
+      setFout(`Met ${schoon} heb je al een Gymlads-abonnement. Log in de app in met dit e-mailadres, of gebruik een ander e-mailadres.`)
+      return
+    }
     onVerder(schoon, vinkje)
   }
 
@@ -68,8 +79,8 @@ export default function EmailStap({ email: startEmail, herinneringen: startVinkj
       </div>
 
       <div className="email-stap__footer">
-        <button type="submit" className="onboarding__btn email-stap__btn">
-          Verder
+        <button type="submit" className="onboarding__btn email-stap__btn" disabled={bezig}>
+          {bezig ? 'Even geduld…' : 'Verder'}
         </button>
       </div>
     </form>
