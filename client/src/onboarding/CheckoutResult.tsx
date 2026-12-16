@@ -58,7 +58,7 @@ function UpsellScherm({ sessionId, mollieStart, stand, setStand }: { sessionId: 
     setStand('bezig')
     pushGtmEvent('upsell_klik', { page_path: '/checkout/success' })
     try {
-      await koopUpsell(sessionId, mollieStart)
+      if ((await koopUpsell(sessionId, mollieStart)) === 'doorgestuurd') return // naar de Mollie-betaalpagina
       setStand('gekocht')
       pushGtmEvent('upsell_gekocht', { page_path: '/checkout/success' })
     } catch {
@@ -156,6 +156,9 @@ export function CheckoutSuccess() {
     return q.get('provider') === 'mollie' ? q.get('start') : null
   })
   const [mollieBevestigd, setMollieBevestigd] = useState(!mollieStart)
+  // Terug van de Mollie-betaalpagina voor het voedingsschema (kaart met 3D Secure): de proef
+  // was al gemeld, dus geen tweede checkout_success; wel "toegevoegd" tonen.
+  const [vsTerug] = useState(() => new URLSearchParams(window.location.search).get('vs') === '1')
 
   useEffect(() => {
     if (!mollieStart) return
@@ -171,13 +174,19 @@ export function CheckoutSuccess() {
               setTracklutionContactInfo(result.email)
             }
             // Voedingsschema met één klik (Mollie, alleen als de Edge Function het aanbiedt)
-            if (result.upsell) setUpsell('aanbod')
+            if (vsTerug) setUpsell('gekocht')
+            else if (result.upsell) setUpsell('aanbod')
             setMollieBevestigd(true)
             return
           }
           // Open = bank nog bezig: even wachten (max. ~20 s), daarna als niet betaald behandelen
           if (result.status === 'open' && poging++ < 10) {
             setTimeout(kijk, 2000)
+            return
+          }
+          // Voedingsschema niet betaald: de proef loopt wel, dus gewoon de bedankpagina.
+          if (vsTerug) {
+            setMollieBevestigd(true)
             return
           }
           window.location.replace('/checkout/cancelled')
@@ -198,6 +207,7 @@ export function CheckoutSuccess() {
     wisAntwoorden()
 
     const sessionId = new URLSearchParams(window.location.search).get('session_id')
+    if (vsTerug) return
     meetStap('betaald', undefined, undefined, { alleenBestaand: true })
     pushGtmEvent('checkout_success', {
       page_path: '/checkout/success',
