@@ -647,6 +647,8 @@ async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissio
       ts_code: abonnementMetadata.ts_code ?? null,
       locale: 'nl',
       terug_url: `${clientUrl}/checkout/success?provider=mollie&plan=${plan}`,
+      // Testlink (?test=1): echte betaling, maar niet naar Tracklution/Meta en niet in het dashboard
+      testlink: meting?.test === true,
     })
   } catch (fout) {
     // Al lid (via Stripe of Mollie): niet nog een keer laten betalen.
