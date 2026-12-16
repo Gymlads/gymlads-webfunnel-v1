@@ -143,14 +143,19 @@ export interface CheckoutRedeemResponse {
 }
 
 /** Upsell met één klik: rekent af met de betaalmethode van de net gestarte proef. */
-export async function koopUpsell(sessionId: string, mollieStart?: string | null): Promise<void> {
+export async function koopUpsell(sessionId: string, mollieStart?: string | null): Promise<void | 'doorgestuurd'> {
   const response = await fetch('/api/upsell', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     // De knop zegt "start direct" en de regel eronder noemt het herroepingsrecht
     body: JSON.stringify(mollieStart ? { start: mollieStart, direct_start: true } : { session_id: sessionId, direct_start: true }),
   })
-  const result = await parseJsonResponse<{ ok?: boolean; error?: string }>(response)
+  const result = await parseJsonResponse<{ ok?: boolean; error?: string; betaalpagina?: string | null }>(response)
+  // Kaart/Apple Pay wil soms 3D Secure: dan de Mollie-betaalpagina voor de €4,99 openen (16 dec 2026).
+  if (!response.ok && typeof result.betaalpagina === 'string' && result.betaalpagina.startsWith('https://')) {
+    window.location.href = result.betaalpagina
+    return 'doorgestuurd'
+  }
   if (!response.ok || !result.ok) throw new Error(result.error ?? 'Betaling niet gelukt')
 }
 

@@ -424,6 +424,7 @@ async function mollieFunctie(env, pad, body, metGeheim = true) {
     const fout = new Error(`mollie/${pad} ${response.status}: ${data?.error ?? ''}`)
     fout.status = response.status
     fout.code = data?.error
+    fout.data = data
     throw fout
   }
   return data
@@ -925,12 +926,16 @@ async function upsell(request, env) {
   if (UUID.test(startId) && mollieKlaar(env)) {
     if (body?.direct_start !== true) return json({ error: 'Niet beschikbaar' }, 400)
     try {
-      const r = await mollieFunctie(env, 'upsell', { start: startId, direct_start: true })
+      // terug_url: lukt het niet zonder de klant (kaart wil 3D Secure), dan een Mollie-betaalpagina
+      // die na betalen terugkomt op de bedankpagina (vs=1: geen tweede checkout_success).
+      const origin = new URL(request.url).origin
+      const r = await mollieFunctie(env, 'upsell', { start: startId, direct_start: true, terug_url: body?.app === true ? `${origin}/app-terug?provider=mollie` : `${origin}/checkout/success?provider=mollie&vs=1` })
       return json({ ok: true, alGekocht: r.alGekocht === true })
     } catch (error) {
       console.error('[upsell] mollie:', error.message)
       const status = error.status === 410 ? 410 : 402
-      return json({ error: status === 410 ? 'Deze aanbieding is verlopen' : 'Betaling niet gelukt' }, status)
+      const betaalpagina = typeof error.data?.betaalpagina === 'string' && error.data.betaalpagina.startsWith('https://') ? error.data.betaalpagina : null
+      return json({ error: status === 410 ? 'Deze aanbieding is verlopen' : 'Betaling niet gelukt', betaalpagina }, status)
     }
   }
   const sessionId = typeof body?.session_id === 'string' ? body.session_id : ''
