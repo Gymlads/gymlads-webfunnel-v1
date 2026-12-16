@@ -51,6 +51,8 @@ interface PaywallProps {
   onEmail?: (email: string) => void
   /** Foutmelding bij het e-mailveld (alleen Mollie). */
   emailFout?: string | null
+  /** Bij welke knop de e-mailfout hoort (als er geen e-mailveld is). */
+  emailFoutPositie?: CtaPositie | null
   /** Was het e-mailadres al bekend toen de paywall openging? Dan geen e-mailveld. */
   emailVooraf?: boolean
 }
@@ -140,6 +142,8 @@ function BetaalblokKeuze(props: PaywallProps & { positie: CtaPositie }) {
 
       {props.provider === 'mollie' && !props.emailVooraf && <MollieEmail {...props} />}
       {fout?.positie === positie && <div className="onboarding__error">{fout.tekst}</div>}
+      {/* E-mail al bekend (geen veld): melding zoals "al een abonnement" dan hier, anders zie je niets (Roel 16-12) */}
+      {props.provider === 'mollie' && props.emailVooraf && props.emailFout && props.emailFoutPositie === positie && <div className="onboarding__error" role="alert">{props.emailFout}</div>}
       <button
         type="button"
         className={`onboarding__btn paywall__cta${ditBlokBezig ? ' paywall__cta--bezig' : ''}`}
@@ -269,6 +273,7 @@ function BetaalblokEenPlan(props: BlokProps) {
 
       {mollie && !props.emailVooraf && <MollieEmail {...props} />}
       {fout?.positie === positie && <div className="onboarding__error">{fout.tekst}</div>}
+      {mollie && props.emailVooraf && props.emailFout && props.emailFoutPositie === positie && <div className="onboarding__error" role="alert">{props.emailFout}</div>}
       <button
         type="button"
         className={`onboarding__btn paywall__cta paywall__een-knop${ditBlokBezig ? ' paywall__cta--bezig' : ''}`}
