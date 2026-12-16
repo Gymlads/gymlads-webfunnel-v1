@@ -158,6 +158,7 @@ export default function OnboardingWizard() {
   // Betaalpartij (Stripe of Mollie), vast per funnel-sessie; bij twijfel Stripe
   const [provider, setProvider] = useState<BetaalProvider>('stripe')
   const [emailFout, setEmailFout] = useState<string | null>(null)
+  const [emailFoutPositie, setEmailFoutPositie] = useState<CtaPositie | null>(null)
   const [plan, setPlan] = useState<Plan>(STANDAARD_PLAN)
   const [pressedOption, setPressedOption] = useState<string | null>(null)
   const [startWijzigen, setStartWijzigen] = useState(false)
@@ -337,6 +338,7 @@ export default function OnboardingWizard() {
     const start = performance.now()
     // Direct laten zien dat er iets gebeurt (spinner + "Even geduld…")
     setCheckoutFout(null)
+    setEmailFout(null)
     setCheckoutBezig(positie)
     trackPaywallCta(positie, plan)
     meetStap('betaalknop', undefined, data)
@@ -361,6 +363,7 @@ export default function OnboardingWizard() {
       trackCheckoutWacht(positie, performance.now() - start, false)
       if ((err as { veld?: string })?.veld === 'email' && err instanceof Error) {
         setEmailFout(err.message)
+        setEmailFoutPositie(positie)
         setCheckoutBezig(null)
         return
       }
@@ -1229,6 +1232,7 @@ export default function OnboardingWizard() {
               if (emailFout) setEmailFout(null)
             }}
             emailFout={emailFout}
+            emailFoutPositie={emailFoutPositie}
           />
         </OnboardingLayout>
       )
