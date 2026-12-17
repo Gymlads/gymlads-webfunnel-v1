@@ -12,12 +12,17 @@
 //
 // Fire-and-forget: alles in try/catch, de funnel merkt hier nooit iets van.
 // Geen persoonsgegevens: alleen advertentienamen en -id's.
+//
+// Trybe (creators, opdracht 17-12-2026): een advertentie die via Trybe start heeft
+// ?trybe=<trybe_id> in de link. Die id bewaren we hier op precies dezelfde manier als
+// `dg` (zelfde opslag, 30 dagen, laatste klik telt). Leeg = niet via Trybe.
 
 export interface Herkomst {
   dg?: string
   utm_campaign?: string
   utm_content?: string
   utm_id?: string
+  trybe?: string
   op?: number
 }
 
@@ -26,6 +31,13 @@ export const HERKOMST_COOKIE = 'gl_herkomst'
 const GELDIG_MS = 30 * 24 * 3600 * 1000
 const CODE = /^[A-Za-z0-9_-]{1,40}$/
 const AD_ID = /^[0-9]{1,30}$/
+const TRYBE_ID = /^[A-Za-z0-9_-]{1,80}$/
+
+/** Trybe-id uit de link (alleen letters, cijfers, - en _), anders undefined. */
+export function trybeId(waarde?: string | null): string | undefined {
+  const t = (waarde ?? '').trim()
+  return t && TRYBE_ID.test(t) ? t : undefined
+}
 
 /** Doelgroepcode uit `dg` of anders uit de ad set-naam (eerste deel vóór "|"). */
 export function doelgroepCode(dg?: string | null, utmCampaign?: string | null): string | undefined {
@@ -46,12 +58,14 @@ function schoon(h: Herkomst): Herkomst {
   if (content) uit.utm_content = content
   const id = tekst(h.utm_id, 30)
   if (id && AD_ID.test(id)) uit.utm_id = id
+  const trybe = trybeId(tekst(h.trybe, 80))
+  if (trybe) uit.trybe = trybe
   uit.op = typeof h.op === 'number' ? h.op : Date.now()
   return uit
 }
 
 function geldig(h: Herkomst | null | undefined): h is Herkomst {
-  return Boolean(h && h.op && Date.now() - h.op < GELDIG_MS && (h.dg || h.utm_campaign || h.utm_content || h.utm_id))
+  return Boolean(h && h.op && Date.now() - h.op < GELDIG_MS && (h.dg || h.utm_campaign || h.utm_content || h.utm_id || h.trybe))
 }
 
 function leesJson(ruw: string | null): Herkomst | null {
@@ -136,8 +150,9 @@ export function bewaarHerkomstUitUrl() {
       utm_campaign: p.get('utm_campaign') ?? undefined,
       utm_content: p.get('utm_content') ?? undefined,
       utm_id: p.get('utm_id') ?? undefined,
+      trybe: p.get('trybe') ?? undefined,
     }
-    const heeftAdInfo = Boolean(ruw.dg || ruw.utm_campaign || ruw.utm_content || ruw.utm_id)
+    const heeftAdInfo = Boolean(ruw.dg || ruw.utm_campaign || ruw.utm_content || ruw.utm_id || ruw.trybe)
     if (!heeftAdInfo) {
       // Klik vanuit Meta zonder advertentie-info (organisch of een oude ad):
       // ook een nieuwe klik, dus de vorige code vervalt ("geen code").
