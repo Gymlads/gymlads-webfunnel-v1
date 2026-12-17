@@ -242,3 +242,18 @@ export async function heeftAlAbonnement(email: string): Promise<boolean> {
     return false
   }
 }
+
+/** Bedankpagina (Mollie): vrijwillig mobiel nummer voor hulp bij de start (Roel 17-12-2026). */
+export async function bewaarTelefoon(start: string, land: string, nummer: string): Promise<{ ok: boolean; fout?: string }> {
+  try {
+    const response = await fetch('/api/telefoon', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start, land, nummer }),
+    })
+    const data = (await response.json().catch(() => null)) as { ok?: boolean; fout?: string } | null
+    return { ok: data?.ok === true, fout: data?.fout }
+  } catch {
+    return { ok: false, fout: 'later' }
+  }
+}
