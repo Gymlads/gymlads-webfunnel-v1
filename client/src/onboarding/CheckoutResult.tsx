@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
-import { bewaarTelefoon, confirmDemoCheckout, fetchCheckoutRedeem, koopUpsell } from '../api'
+import { confirmDemoCheckout, fetchCheckoutRedeem, koopUpsell } from '../api'
 import type { OnboardingData } from '../types'
 import { toStripeMetadata } from '../types'
 import { pushGtmEvent } from '../analytics/gtm'
@@ -359,102 +359,8 @@ export function CheckoutSuccess() {
         ) : (
           <StoreDownloadButtons />
         )}
-
-        {mollieStart && <TelefoonBlok start={mollieStart} />}
       </div>
     </OnboardingLayout>
-  )
-}
-
-/** Zelfde regels als Supabase telefoon_normaal: alleen om de knop aan te zetten, de server beslist. */
-export function telefoonNormaal(land: string, nummer: string): string | null {
-  let v = nummer.replace(/[\s\-.()/]/g, '')
-  if (!v) return null
-  if (v.startsWith('00')) v = '+' + v.slice(2)
-  if (!v.startsWith('+')) v = land + v.replace(/^0/, '')
-  if (/^\+(31|32)0/.test(v)) v = v.slice(0, 3) + v.slice(4)
-  if (!/^\+[1-9][0-9]{7,14}$/.test(v)) return null
-  if (v.startsWith('+31') && !/^\+316[0-9]{8}$/.test(v)) return null
-  if (v.startsWith('+32') && !/^\+324[0-9]{8}$/.test(v)) return null
-  return v
-}
-
-/**
- * Hulp bij je start (Roel 17-12-2026): vrijwillig mobiel nummer, dan appt Roel je via WhatsApp
- * als je vastloopt. Alleen na een Mollie-betaling (het start-id bewijst de betaling). Wie het
- * hier invult, krijgt de vraag in de app niet nog eens.
- */
-function TelefoonBlok({ start }: { start: string }) {
-  const [land, setLand] = useState('+31')
-  const [nummer, setNummer] = useState('')
-  const [stand, setStand] = useState<'invoer' | 'bezig' | 'klaar'>('invoer')
-  const [fout, setFout] = useState('')
-  const geldig = telefoonNormaal(land, nummer) != null
-
-  async function opslaan(event: FormEvent) {
-    event.preventDefault()
-    if (!geldig || stand !== 'invoer') {
-      if (!geldig) setFout('Dit lijkt geen mobiel nummer. Controleer het even.')
-      return
-    }
-    setStand('bezig')
-    setFout('')
-    const r = await bewaarTelefoon(start, land, nummer)
-    if (r.ok) {
-      setStand('klaar')
-      pushGtmEvent('telefoon_ingevuld', { page_path: '/checkout/success' })
-      return
-    }
-    setStand('invoer')
-    setFout(r.fout === 'nummer' ? 'Dit lijkt geen mobiel nummer. Controleer het even.' : 'Opslaan lukte niet. Je kunt je nummer straks ook in de app invullen.')
-  }
-
-  if (stand === 'klaar') {
-    return (
-      <div className="bedankt-tel bedankt-tel--klaar" role="status">
-        <span className="bedankt-tel__vink" aria-hidden="true">
-          <Check size={16} strokeWidth={3} />
-        </span>
-        <p className="bedankt-tel__klaar">Opgeslagen. Loop je vast of ben je nog niet begonnen, dan app ik je.</p>
-      </div>
-    )
-  }
-
-  return (
-    <form className="bedankt-tel" onSubmit={opslaan} noValidate>
-      <span className="bedankt-tel__label">Vrijwillig</span>
-      <h2 className="bedankt-tel__kop">Wil je hulp van Roel bij je start?</h2>
-      <p className="bedankt-tel__tekst">
-        Vul je mobiele nummer in, dan app ik je als je vastloopt of nog niet bent begonnen. Geen reclame, alleen hulp bij je start.
-      </p>
-      <div className="bedankt-tel__rij">
-        <select className="bedankt-tel__land" value={land} onChange={(e) => setLand(e.target.value)} aria-label="Landcode">
-          <option value="+31">🇳🇱 +31</option>
-          <option value="+32">🇧🇪 +32</option>
-        </select>
-        <input
-          className="bedankt-tel__invoer"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          maxLength={20}
-          placeholder={land === '+32' ? '470 12 34 56' : '6 12345678'}
-          value={nummer}
-          onChange={(e) => {
-            setNummer(e.target.value)
-            setFout('')
-          }}
-          aria-label="Je mobiele nummer"
-        />
-      </div>
-      {fout && <p className="bedankt-tel__fout">{fout}</p>}
-      <button type="submit" className="bedankt-tel__knop" disabled={!geldig || stand === 'bezig'}>
-        {stand === 'bezig' ? 'Even geduld…' : 'Ja, help me op weg'}
-      </button>
-      <p className="bedankt-tel__klein">
-        Door op de knop te tikken mag Gymlads je via WhatsApp berichten sturen over je start. Uitzetten kan altijd in de app (Instellingen).
-      </p>
-    </form>
   )
 }
 

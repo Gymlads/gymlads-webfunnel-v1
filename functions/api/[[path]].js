@@ -703,22 +703,6 @@ const AL_LID_MAX = 8
 const AL_LID_VENSTER_S = 600
 const alLidTeller = new Map()
 
-// Bedankpagina (Mollie): vrijwillig mobiel nummer voor hulp bij de start via WhatsApp (Roel 17-12-2026).
-// Het start-id uit de terug-link bewijst de betaling; Supabase-functie web_telefoon_bewaren controleert
-// dat (betaald, < 2 dagen) en bewaart op het e-mailadres van die betaling. Tot de migratie draait: 503.
-const START_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-async function telefoonBewaren(request) {
-  const body = await request.json().catch(() => null)
-  const start = String(body?.start ?? '')
-  const land = String(body?.land ?? '+31').slice(0, 5)
-  const nummer = String(body?.nummer ?? '').slice(0, 30)
-  if (!START_ID.test(start)) return json({ ok: false, fout: 'onbekend' }, 400)
-  if (!nummer.trim()) return json({ ok: false, fout: 'nummer' }, 400)
-  const data = await supabaseRpcData('web_telefoon_bewaren', { p_start: start, p_land: land, p_nummer: nummer })
-  if (!data) return json({ ok: false, fout: 'later' }, 503)
-  return json(data, data.ok ? 200 : 400)
-}
-
 async function alLidTeVeel(request) {
   try {
     const ip = request.headers.get('cf-connecting-ip') || ''
@@ -1207,8 +1191,6 @@ export async function onRequest({ request, env, waitUntil }) {
         return await lead(request, opAchtergrond)
       case 'POST /api/al-lid':
         return await alLidCheck(request, env)
-      case 'POST /api/telefoon':
-        return await telefoonBewaren(request)
       case 'GET /api/checkout-redeem':
         return await checkoutRedeem(request, env, waitUntil)
       case 'POST /api/upsell':
