@@ -67,6 +67,7 @@ export async function createCheckoutSession(
   data: OnboardingData,
   email?: string,
   plan: 'jaar' | 'kwartaal' | 'maand' = 'jaar',
+  contact: { voornaam?: string; telefoon?: string } = {},
 ): Promise<CheckoutResponse> {
   const body = JSON.stringify({
     metadata: toStripeMetadata(data),
@@ -78,6 +79,9 @@ export async function createCheckoutSession(
     plan,
     // Alleen voor customer_email in Stripe (vooraf ingevuld), niet in de metadata
     email: email || undefined,
+    // E-mailscherm D1: voornaam + mobiel (+316...), voor hulp via WhatsApp na de proefstart
+    voornaam: contact.voornaam || undefined,
+    telefoon: contact.telefoon || undefined,
     clientOrigin: window.location.origin,
     meting: meetKoppeling(),
     octanist: octanistSessie(),

@@ -628,6 +628,16 @@ async function createCheckoutSession(request, env, waitUntil) {
 // dezelfde vorm als bij Stripe naar n8n, maar pas na betalen (door de Edge Function).
 const AL_LID_TEKST = 'Met dit e-mailadres heb je al een Gymlads-abonnement. Log in de app in met dit e-mailadres.'
 
+// Alleen NL (+316) en BE (+324) mobiel, al genormaliseerd door het e-mailscherm. Anders: niet meesturen.
+function schoneTelefoon(waarde) {
+  const v = typeof waarde === 'string' ? waarde.trim() : ''
+  return /^\+316[0-9]{8}$/.test(v) || /^\+324[0-9]{8}$/.test(v) ? v : null
+}
+function schoneVoornaam(waarde) {
+  const v = typeof waarde === 'string' ? waarde.replace(/[\r\n\t<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) : ''
+  return v.length >= 2 ? v : null
+}
+
 async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissionId, enrichedMetadata, abonnementMetadata, doel, sessieId, herkomst, meting, clientUrl }) {
   const email = geldigEmail(body?.email)
   if (!email) return json({ error: 'Vul je e-mailadres in', veld: 'email' }, 400)
@@ -641,6 +651,9 @@ async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissio
       bron: 'web',
       email,
       quiz,
+      // E-mailscherm D1 (17-12): voornaam + mobiel. De Edge Function bewaart het nummer pas na betalen.
+      voornaam: schoneVoornaam(body?.voornaam),
+      telefoon: schoneTelefoon(body?.telefoon),
       // Precies wat anders op de Stripe-checkout staat: n8n verwerkt Mollie zo als een Stripe-checkout
       stripe_metadata: enrichedMetadata,
       abonnement_meta: abonnementMetadata,

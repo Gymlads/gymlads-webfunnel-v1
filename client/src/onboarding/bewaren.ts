@@ -11,12 +11,15 @@ export interface Bewaard {
   data: OnboardingData
   email: string
   herinneringen: boolean
+  // E-mailscherm (WhatsApp-hulp, 17-12-2026): voornaam + mobiel (+316...)
+  voornaam?: string
+  telefoon?: string
   opgeslagen: number
 }
 
-export function bewaarAntwoorden(data: OnboardingData, email: string, herinneringen: boolean) {
+export function bewaarAntwoorden(data: OnboardingData, email: string, herinneringen: boolean, voornaam = '', telefoon = '') {
   try {
-    const waarde: Bewaard = { data, email, herinneringen, opgeslagen: Date.now() }
+    const waarde: Bewaard = { data, email, herinneringen, voornaam, telefoon, opgeslagen: Date.now() }
     localStorage.setItem(KEY, JSON.stringify(waarde))
   } catch {
     // localStorage geblokkeerd: dan begint "Probeer opnieuw" bij vraag 1
