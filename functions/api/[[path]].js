@@ -646,7 +646,9 @@ async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissio
       abonnement_meta: abonnementMetadata,
       ts_code: abonnementMetadata.ts_code ?? null,
       locale: 'nl',
-      terug_url: `${clientUrl}/checkout/success?provider=mollie&plan=${plan}`,
+      // Testlink op een Cloudflare-preview (*.pages.dev): Mollie (live) weigert dat adres als terugkeer-adres,
+      // dus na betalen terug naar de echte site. De bedankpagina daar is dezelfde.
+      terug_url: `${/\.pages\.dev$/.test(new URL(clientUrl).hostname) ? 'https://proef.gymlads.nl' : clientUrl}/checkout/success?provider=mollie&plan=${plan}`,
       // Testlink (?test=1): echte betaling, maar niet naar Tracklution/Meta en niet in het dashboard
       testlink: meting?.test === true,
     })
