@@ -153,9 +153,6 @@ export default function OnboardingWizard() {
   const [data, setData] = useState<OnboardingData>(terug?.data ?? initialOnboardingData)
   const [email, setEmail] = useState(terug?.email ?? '')
   const [herinneringen, setHerinneringen] = useState(terug?.herinneringen ?? false)
-  // E-mailscherm D1 (17-12): voornaam + mobiel (+316...) voor hulp via WhatsApp
-  const [voornaam, setVoornaam] = useState(terug?.voornaam ?? '')
-  const [telefoon, setTelefoon] = useState(terug?.telefoon ?? '')
   const [checkoutFout, setCheckoutFout] = useState<{ positie: CtaPositie; tekst: string } | null>(null)
   const [checkoutBezig, setCheckoutBezig] = useState<CtaPositie | null>(null)
   // Betaalpartij (Stripe of Mollie), vast per funnel-sessie; bij twijfel Stripe
@@ -345,9 +342,9 @@ export default function OnboardingWizard() {
     setCheckoutBezig(positie)
     trackPaywallCta(positie, plan)
     meetStap('betaalknop', undefined, data)
-    bewaarAntwoorden(data, email, herinneringen, voornaam, telefoon)
+    bewaarAntwoorden(data, email, herinneringen)
     try {
-      const result = await createCheckoutSession(data, email.trim().toLowerCase() || undefined, plan, { voornaam, telefoon })
+      const result = await createCheckoutSession(data, email.trim().toLowerCase() || undefined, plan)
 
       if (result.demo) {
         storePendingCheckout(data, result.submissionId ?? crypto.randomUUID())
@@ -1187,13 +1184,9 @@ export default function OnboardingWizard() {
           <EmailStap
             email={email}
             herinneringen={herinneringen}
-            voornaam={voornaam}
-            telefoon={telefoon}
-            onVerder={(adres, vinkje, naam, nummer) => {
+            onVerder={(adres, vinkje) => {
               setEmail(adres)
               setHerinneringen(vinkje)
-              setVoornaam(naam)
-              setTelefoon(nummer)
               trackEmailSubmitted(vinkje)
               setTracklutionContactInfo(adres)
               saveLead(data, adres, vinkje)
