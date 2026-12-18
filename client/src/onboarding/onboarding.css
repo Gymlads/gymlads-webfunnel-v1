@@ -3150,8 +3150,27 @@
   font-size: 0.8rem;
   color: #8e8e93;
 }
-.email-stap__input--lime {
-  border: 1.5px solid #ccff00;
+/* Roel 18-12: rustiger, geen gele rand (ook niet bij typen) en bij automatisch invullen
+   dezelfde donkere achtergrond (Safari/Chrome maken het veld anders geel of blauw). */
+.email-stap__input--lime,
+.email-stap__input--lime:focus {
+  border: 1.5px solid transparent;
+}
+.email-stap__input--lime:focus {
+  border-color: #48484a;
+}
+.email-stap__input--lime.email-stap__input--fout {
+  border-color: #ff6b6b;
+}
+.email-stap__input:-webkit-autofill,
+.email-stap__input:-webkit-autofill:hover,
+.email-stap__input:-webkit-autofill:focus,
+.email-stap__input:autofill {
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+  -webkit-box-shadow: 0 0 0 1000px #2c2c2e inset;
+  box-shadow: 0 0 0 1000px #2c2c2e inset;
+  transition: background-color 9999s ease-out 0s;
 }
 .email-stap__klein {
   margin: 12px 0 0;
