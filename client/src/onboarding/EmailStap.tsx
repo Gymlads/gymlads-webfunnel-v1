@@ -67,9 +67,10 @@ export default function EmailStap({ email: startEmail, herinneringen: startVinkj
       setFout({ veld: 'email', tekst: 'Vul een geldig e-mailadres in, bijvoorbeeld naam@gmail.com.' })
       return
     }
-    const telefoon = telefoonNormaal(land, mobiel)
-    if (!telefoon) {
-      setFout({ veld: 'mobiel', tekst: 'Vul je mobiele nummer in, bv. 06 12345678' })
+    // Mobiel is voor nu optioneel (Roel 18-12): leeg mag, maar wat is ingevuld moet een echt nummer zijn.
+    const telefoon = mobiel.trim() ? telefoonNormaal(land, mobiel) : ''
+    if (telefoon === null) {
+      setFout({ veld: 'mobiel', tekst: 'Dit nummer klopt niet. Vul een mobiel nummer in, bv. 06 12345678, of laat het leeg.' })
       return
     }
     setFout(null)
@@ -144,7 +145,7 @@ export default function EmailStap({ email: startEmail, herinneringen: startVinkj
         />
         {melding('email')}
 
-        <label className="email-stap__label" htmlFor="email-stap-mobiel">Mobiel</label>
+        <label className="email-stap__label" htmlFor="email-stap-mobiel">Mobiel <span className="email-stap__optioneel">(optioneel)</span></label>
         <div className="email-stap__mobiel">
           <select
             className="email-stap__land"

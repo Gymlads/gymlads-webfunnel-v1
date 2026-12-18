@@ -3729,3 +3729,5 @@
   box-shadow: 0 0 0 1000px #2c2c2e inset;
   transition: background-color 9999s ease-out 0s;
 }
+
+.email-stap__optioneel { font-weight: 400; opacity: 0.6; }
