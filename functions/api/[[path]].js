@@ -68,6 +68,8 @@ const HERKOMST_COOKIE = 'gl_herkomst'
 const HERKOMST_MAX_AGE_S = 30 * 24 * 3600
 const DG_CODE = /^[A-Za-z0-9_-]{1,40}$/
 const AD_ID = /^[0-9]{1,30}$/
+// Trybe (creators, 17-12-2026): ?trybe=<trybe_id> uit een Trybe-advertentie, zelfde opslag als dg.
+const TRYBE_ID = /^[A-Za-z0-9_-]{1,80}$/
 
 function herkomstTekst(waarde, max) {
   return typeof waarde === 'string' && waarde.trim() ? waarde.trim().slice(0, max) : null
@@ -88,8 +90,10 @@ function schoneHerkomst(ruw) {
   const id = herkomstTekst(ruw.utm_id, 30)
   const utm_id = id && AD_ID.test(id) ? id : null
   const dg = doelgroepCode(ruw.dg, utm_campaign)
-  if (!dg && !utm_campaign && !utm_content && !utm_id) return null
-  return { dg, utm_campaign, utm_content, utm_id }
+  const t = herkomstTekst(ruw.trybe, 80)
+  const trybe = t && TRYBE_ID.test(t) ? t : null
+  if (!dg && !utm_campaign && !utm_content && !utm_id && !trybe) return null
+  return { dg, utm_campaign, utm_content, utm_id, trybe }
 }
 
 function herkomstUitCookie(request) {
@@ -136,13 +140,23 @@ async function herkomstOpslaan(request) {
   }
 }
 
+// Trybe-id per betaalpagina in Supabase (log_trybe_herkomst), alleen als er een is.
+// Zolang die functie nog niet bestaat gebeurt er niets; de klant merkt nooit iets.
+function logTrybe(waitUntil, checkoutId, trybe, meting) {
+  if (!trybe || !checkoutId) return
+  waitUntil(
+    supabaseRpc('log_trybe_herkomst', { p_checkout: checkoutId, p_trybe_id: trybe, p_test: meting?.test === true })
+      .catch((error) => console.error('[trybe] herkomst:', error)),
+  )
+}
+
 // Herkomst uit het abonnement in de klant-metadata van Stripe zetten (alleen
 // toevoegen; bestaande klant-metadata blijft staan). Fouten raken de klant nooit.
 async function herkomstNaarKlant(stripe, abonnement) {
   const meta = abonnement?.metadata ?? {}
   const klant = typeof abonnement?.customer === 'string' ? abonnement.customer : abonnement?.customer?.id
   const velden = {}
-  for (const key of ['doelgroep', 'utm_campaign', 'utm_content', 'utm_id']) {
+  for (const key of ['doelgroep', 'utm_campaign', 'utm_content', 'utm_id', 'trybe_id']) {
     if (typeof meta[key] === 'string' && meta[key]) velden[key] = meta[key]
   }
   if (!klant || !Object.keys(velden).length) return
@@ -509,6 +523,8 @@ async function createCheckoutSession(request, env, waitUntil) {
     if (herkomst.utm_campaign) abonnementMetadata.utm_campaign = herkomst.utm_campaign
     if (herkomst.utm_content && !abonnementMetadata.utm_content) abonnementMetadata.utm_content = herkomst.utm_content
     if (herkomst.utm_id) abonnementMetadata.utm_id = herkomst.utm_id
+    // Trybe: op het abonnement (Stripe) of in de betaalstart (Mollie bewaart abonnement_meta), net als doelgroep
+    if (herkomst.trybe) abonnementMetadata.trybe_id = herkomst.trybe
   }
 
   // Train samen: alleen op het jaar. De korting (Stripe-kortingsbon, alleen op
@@ -619,6 +635,7 @@ async function createCheckoutSession(request, env, waitUntil) {
       p_test: meting?.test === true,
     }).catch((error) => console.error('[meten] herkomst:', error)),
   )
+  logTrybe(waitUntil, session.id, abonnementMetadata.trybe_id, meting)
 
   return json({ url: session.url, submissionId, skipTrial, plan, trainSamen: Boolean(tsKorting) })
 }
@@ -687,6 +704,7 @@ async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissio
       p_test: meting?.test === true,
     }).catch((error) => console.error('[meten] herkomst:', error)),
   )
+  logTrybe(waitUntil, checkoutId, abonnementMetadata.trybe_id, meting)
   return json({ url: start.url, submissionId, skipTrial, plan, provider: 'mollie', trainSamen: Boolean(abonnementMetadata.ts_code) })
 }
 
