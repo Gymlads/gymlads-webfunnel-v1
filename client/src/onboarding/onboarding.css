@@ -3710,22 +3710,3 @@
   border-radius: 50%;
   background: #25d366;
 }
-
-/* Roel 18-12: e-mailscherm D1 rustiger. Geen lime randen, en ook bij automatisch invullen
-   (Safari/Chrome maken het veld anders geel of blauw) dezelfde donkere achtergrond. */
-.email-stap--d1 .email-stap__input--lime {
-  border: 1.5px solid transparent;
-}
-.email-stap--d1 .email-stap__input--fout {
-  border-color: #ff6b6b;
-}
-.email-stap--d1 .email-stap__input:-webkit-autofill,
-.email-stap--d1 .email-stap__input:-webkit-autofill:hover,
-.email-stap--d1 .email-stap__input:-webkit-autofill:focus,
-.email-stap--d1 .email-stap__input:autofill {
-  -webkit-text-fill-color: #fff;
-  caret-color: #fff;
-  -webkit-box-shadow: 0 0 0 1000px #2c2c2e inset;
-  box-shadow: 0 0 0 1000px #2c2c2e inset;
-  transition: background-color 9999s ease-out 0s;
-}
