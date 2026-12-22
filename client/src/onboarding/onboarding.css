@@ -3150,8 +3150,27 @@
   font-size: 0.8rem;
   color: #8e8e93;
 }
-.email-stap__input--lime {
-  border: 1.5px solid #ccff00;
+/* Roel 18-12: rustiger, geen gele rand (ook niet bij typen) en bij automatisch invullen
+   dezelfde donkere achtergrond (Safari/Chrome maken het veld anders geel of blauw). */
+.email-stap__input--lime,
+.email-stap__input--lime:focus {
+  border: 1.5px solid transparent;
+}
+.email-stap__input--lime:focus {
+  border-color: #48484a;
+}
+.email-stap__input--lime.email-stap__input--fout {
+  border-color: #ff6b6b;
+}
+.email-stap__input:-webkit-autofill,
+.email-stap__input:-webkit-autofill:hover,
+.email-stap__input:-webkit-autofill:focus,
+.email-stap__input:autofill {
+  -webkit-text-fill-color: #fff;
+  caret-color: #fff;
+  -webkit-box-shadow: 0 0 0 1000px #2c2c2e inset;
+  box-shadow: 0 0 0 1000px #2c2c2e inset;
+  transition: background-color 9999s ease-out 0s;
 }
 .email-stap__klein {
   margin: 12px 0 0;
@@ -3382,6 +3401,139 @@
 .mplan__dag {
   font-size: 0.75rem;
   color: #8e8e93;
+}
+/* Eigen creatorprogramma: kortingsregel boven de plannen + "Heb je een code?" eronder */
+.mplan__regel--korting strong {
+  color: #fff;
+  font-weight: 700;
+}
+.mplan__onder {
+  width: 100%;
+  text-align: left;
+}
+.mplan__creator-na {
+  margin: 12px 4px 0;
+  text-align: center;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #aeaeb2;
+}
+.mplan__code-link {
+  display: block;
+  margin: 8px auto 0;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: #aeaeb2;
+  font: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.mplan__bon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  margin-top: 12px;
+  padding: 0 8px 0 16px;
+  border-radius: 16px;
+  border: 1.5px solid #3a3a3c;
+  background: #1f1f21;
+  text-align: left;
+}
+.mplan__bon:focus-within {
+  border-color: #8e8e93;
+}
+.mplan__bon--fout,
+.mplan__bon--fout:focus-within {
+  border-color: #ff6b6b;
+}
+.mplan__bon--aan {
+  border-color: #47570a;
+  background: #1f220f;
+}
+.mplan__bon-veld {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mplan__bon-veld::placeholder {
+  color: #8e8e93;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.mplan__bon-knop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: #ccff00;
+  color: #171719;
+  cursor: pointer;
+}
+.mplan__bon-knop:disabled {
+  background: #2c2c2e;
+  color: #636366;
+  cursor: default;
+}
+.mplan__bon-vink {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ccff00;
+  color: #171719;
+}
+.mplan__bon-tekst {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.mplan__bon-tekst strong {
+  font-size: 0.92rem;
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+.mplan__bon-tekst span {
+  font-size: 0.8rem;
+  color: #c8d39a;
+}
+.mplan__bon-weg {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: none;
+  color: #8e8e93;
+  cursor: pointer;
+}
+.mplan__code-fout {
+  margin: 8px 4px 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: #ff6b6b;
 }
 .bf-plan {
   text-align: left;
