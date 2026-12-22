@@ -4,6 +4,7 @@ import { Check, ChevronDown, Gift, Star } from 'lucide-react'
 import PaymentLogos from './components/PaymentLogos'
 import { eersteJaarPrijs, useUitnodiging } from '../trainSamen'
 import { creatorPrijzen, pasCreatorCodeToe, useCreator } from '../creator'
+import { huidigeHerkomst } from '../analytics/herkomst'
 import {
   AANTAL_SPORTERS,
   EEN_PLAN,
@@ -186,10 +187,16 @@ function MolliePlannen({ plan, positie, onKiesPlan }: BlokProps) {
     <div className="mplan">
       {positie === 'boven' && <span className="mplan__kopje">Kies je plan</span>}
       {creator && (
-        <p className="mplan__creator" data-creator={creator.code}>
-          <Check size={14} strokeWidth={3.5} aria-hidden="true" />
-          {creator.via === 'code' ? `Code ${creator.code}` : creator.naam ? `Via ${creator.naam}` : `Code ${creator.code}`}: {pct}% korting op je eerste betaling
-        </p>
+        <div className="mplan__creator" data-creator={creator.code}>
+          <span className="mplan__creator-rond" aria-hidden="true">
+            {(creator.naam ?? creator.code).slice(0, 1).toUpperCase()}
+          </span>
+          <span className="mplan__creator-tekst">
+            <strong>{creator.naam ? `Korting van ${creator.naam} toegepast` : `Code ${creator.code} toegepast`}</strong>
+            <span>{pct}% korting op je eerste betaling</span>
+          </span>
+          <span className="mplan__creator-pil">−{pct}%</span>
+        </div>
       )}
       <div className="mplan__lijst" role="radiogroup" aria-label="Kies je plan">
         {MOLLIE_PLANNEN.map((p) => {
@@ -247,7 +254,8 @@ function CreatorOnderKnop({ plan, positie }: BlokProps) {
           De korting geldt voor je eerste betaling na de proefweek. Daarna {gekozen.daarna}.
         </p>
       )}
-      <CreatorCode positie={positie} heeftCode={creator?.via === 'code'} />
+      {/* Via een creatorlink is er niets in te vullen; advertentiebezoekers zien de paywall zoals altijd */}
+      {(creator ? creator.via === 'code' : !huidigeHerkomst()) && <CreatorCode positie={positie} heeftCode={creator?.via === 'code'} />}
     </div>
   )
 }
