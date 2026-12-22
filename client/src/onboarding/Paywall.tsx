@@ -186,18 +186,6 @@ function MolliePlannen({ plan, positie, onKiesPlan }: BlokProps) {
   return (
     <div className="mplan">
       {positie === 'boven' && <span className="mplan__kopje">Kies je plan</span>}
-      {creator && (
-        <div className="mplan__creator" data-creator={creator.code}>
-          <span className="mplan__creator-rond" aria-hidden="true">
-            {(creator.naam ?? creator.code).slice(0, 1).toUpperCase()}
-          </span>
-          <span className="mplan__creator-tekst">
-            <strong>{creator.naam ? `Korting van ${creator.naam} toegepast` : `Code ${creator.code} toegepast`}</strong>
-            <span>{pct}% korting op je eerste betaling</span>
-          </span>
-          <span className="mplan__creator-pil">−{pct}%</span>
-        </div>
-      )}
       <div className="mplan__lijst" role="radiogroup" aria-label="Kies je plan">
         {MOLLIE_PLANNEN.map((p) => {
           const aan = plan === p.id
@@ -239,6 +227,18 @@ function MolliePlannen({ plan, positie, onKiesPlan }: BlokProps) {
         })}
       </div>
     </div>
+  )
+}
+
+/** Rustige balk bovenaan het koopblok: van wie de korting is en dat hij al is toegepast. */
+function CreatorBalk() {
+  const { creator } = useCreator(true)
+  if (!creator) return null
+  return (
+    <p className="mplan__balk" data-creator={creator.code}>
+      <Check size={14} strokeWidth={3.5} aria-hidden="true" />
+      {creator.kortingProcent}% korting {creator.naam ? `van ${creator.naam}` : `met code ${creator.code}`} toegepast
+    </p>
   )
 }
 
@@ -287,13 +287,11 @@ function CreatorCode({ positie, heeftCode }: { positie: CtaPositie; heeftCode: b
   }
   return (
     <div className="mplan__code">
-      <label className="mplan__code-label" htmlFor={id}>
-        Code van je creator
-      </label>
-      <div className="mplan__code-rij">
+      <div className={`mplan__code-rij${fout ? ' mplan__code-rij--fout' : ''}`}>
         <input
           id={id}
-          className={`onboarding__text-input mplan__code-veld${fout ? ' email-stap__input--fout' : ''}`}
+          className="mplan__code-veld"
+          aria-label="Code van je creator"
           value={waarde}
           onChange={(e) => {
             setWaarde(e.target.value.toUpperCase())
@@ -302,15 +300,16 @@ function CreatorCode({ positie, heeftCode }: { positie: CtaPositie; heeftCode: b
           onKeyDown={(e) => {
             if (e.key === 'Enter') void toepassen()
           }}
+          autoFocus
           autoCapitalize="characters"
           autoCorrect="off"
           autoComplete="off"
           spellCheck={false}
           maxLength={20}
-          placeholder="Bijv. SANNE"
+          placeholder="Vul je code in"
         />
         <button type="button" className="mplan__code-knop" onClick={() => void toepassen()} disabled={bezig || !waarde.trim()}>
-          {bezig ? 'Even geduld…' : 'Toepassen'}
+          {bezig ? '…' : 'Toepassen'}
         </button>
       </div>
       {fout && (
@@ -334,6 +333,7 @@ function BetaalblokEenPlan(props: BlokProps) {
   const metKorting = uitnodiging ? eersteJaarPrijs(uitnodiging.kortingProcent) : null
   return (
     <section className={`paywall__een paywall__een--${positie}`} aria-label="Start je proefweek">
+      {mollie && !uitnodiging && <CreatorBalk />}
       {positie === 'boven' ? (
         <>
           {/* Paywall v14 (Roel 15-12): klein logo bovenaan */}

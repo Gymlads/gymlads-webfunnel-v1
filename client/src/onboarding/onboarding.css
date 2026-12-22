@@ -3403,52 +3403,23 @@
   color: #8e8e93;
 }
 /* Eigen creatorprogramma: kortingsregel boven de plannen + "Heb je een code?" eronder */
-.mplan__creator {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 18px;
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 1px solid #556b00;
-  background: linear-gradient(135deg, #2a3300, #1f220f);
-  text-align: left;
-}
-.mplan__creator-rond {
-  flex: none;
+.mplan__balk {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #ccff00;
-  color: #171719;
-  font-size: 18px;
-  font-weight: 800;
+  gap: 6px;
+  width: 100%;
+  margin: 0 0 20px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid #47570a;
+  background: #1f220f;
+  color: #ccff00;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
-.mplan__creator-tekst {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.mplan__creator-tekst strong {
-  font-size: 0.95rem;
-  color: #fff;
-}
-.mplan__creator-tekst span {
-  font-size: 0.8rem;
-  color: #c8d39a;
-}
-.mplan__creator-pil {
+.mplan__balk svg {
   flex: none;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #ccff00;
-  color: #171719;
-  font-size: 0.8rem;
-  font-weight: 800;
 }
 .mplan__regel--korting strong {
   color: #fff;
@@ -3478,40 +3449,59 @@
   cursor: pointer;
 }
 .mplan__code {
-  margin-top: 14px;
-}
-.mplan__code-label {
-  display: block;
-  margin: 0 0 6px 4px;
-  font-size: 0.82rem;
-  color: #aeaeb2;
+  max-width: 280px;
+  margin: 10px auto 0;
 }
 .mplan__code-rij {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border-radius: 999px;
+  border: 1px solid #48484a;
+  background: #1f1f21;
+}
+.mplan__code-rij:focus-within {
+  border-color: #8e8e93;
+}
+.mplan__code-rij--fout {
+  border-color: #ff6b6b;
 }
 .mplan__code-veld {
   flex: 1;
   min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+.mplan__code-veld::placeholder {
+  color: #8e8e93;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .mplan__code-knop {
   flex: none;
-  padding: 0 16px;
-  border-radius: 12px;
-  border: 1.5px solid #ccff00;
+  padding: 6px 10px;
+  border: 0;
   background: none;
   color: #ccff00;
   font: inherit;
+  font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
 }
 .mplan__code-knop:disabled {
-  opacity: 0.5;
+  color: #636366;
   cursor: default;
 }
 .mplan__code-fout {
   margin: 8px 4px 0;
+  text-align: center;
   font-size: 0.82rem;
   color: #ff6b6b;
 }
