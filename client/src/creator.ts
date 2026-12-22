@@ -186,6 +186,17 @@ export async function pasCreatorCodeToe(invoer: string): Promise<boolean> {
   return true
 }
 
+/** Ingetypte code weer weghalen: terug naar de link (als die er is) of naar geen korting. */
+export async function verwijderCreatorCode() {
+  try {
+    sessionStorage.removeItem(SLEUTEL_CODE)
+  } catch {
+    // niets te wissen
+  }
+  opgehaald = false
+  await haalOp()
+}
+
 /** De server wees de korting af voor dit e-mailadres: verder zonder creator (tot de pagina herlaadt). */
 export function creatorAfgewezen() {
   try {

@@ -1,9 +1,9 @@
 import { isGeldigEmail } from './EmailStap'
 import { useState } from 'react'
-import { Check, ChevronDown, Gift, Star } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Gift, Star, X } from 'lucide-react'
 import PaymentLogos from './components/PaymentLogos'
 import { eersteJaarPrijs, useUitnodiging } from '../trainSamen'
-import { creatorPrijzen, pasCreatorCodeToe, useCreator } from '../creator'
+import { creatorPrijzen, pasCreatorCodeToe, useCreator, verwijderCreatorCode } from '../creator'
 import { huidigeHerkomst } from '../analytics/herkomst'
 import {
   AANTAL_SPORTERS,
@@ -230,50 +230,67 @@ function MolliePlannen({ plan, positie, onKiesPlan }: BlokProps) {
   )
 }
 
-/** Rustige balk bovenaan het koopblok: van wie de korting is en dat hij al is toegepast. */
-function CreatorBalk() {
-  const { creator } = useCreator(true)
-  if (!creator) return null
-  return (
-    <p className="mplan__balk" data-creator={creator.code}>
-      <Check size={14} strokeWidth={3.5} aria-hidden="true" />
-      {creator.kortingProcent}% korting {creator.naam ? `van ${creator.naam}` : `met code ${creator.code}`} toegepast
-    </p>
-  )
-}
-
-/** Onder de knop (zodat de knop op zijn plek blijft): uitleg bij de korting en het linkje voor een code. */
+/**
+ * Onder de knop (zodat de knop op zijn plek blijft), één plek met drie standen:
+ * linkje "Heb je een code?" -> invulveld -> "SANNE · 10% korting toegepast".
+ */
 function CreatorOnderKnop({ plan, positie }: BlokProps) {
   const { aan, creator } = useCreator(true)
-  if (!aan) return null
-  const gekozen = MOLLIE_PLANNEN.find((p) => p.id === plan) ?? MOLLIE_PLANNEN[0]
-  return (
-    <div className="mplan__onder">
-      {creator && (
-        <p className="mplan__creator-na">
-          De korting geldt voor je eerste betaling na de proefweek. Daarna {gekozen.daarna}.
-        </p>
-      )}
-      {/* Via een creatorlink is er niets in te vullen; advertentiebezoekers zien de paywall zoals altijd */}
-      {(creator ? creator.via === 'code' : !huidigeHerkomst()) && <CreatorCode positie={positie} heeftCode={creator?.via === 'code'} />}
-    </div>
-  )
-}
-
-/** Klein linkje "Heb je een code?" onder de plannen, met een invulveld als je erop tikt. */
-function CreatorCode({ positie, heeftCode }: { positie: CtaPositie; heeftCode: boolean }) {
   const [open, setOpen] = useState(false)
   const [waarde, setWaarde] = useState('')
   const [bezig, setBezig] = useState(false)
   const [fout, setFout] = useState(false)
-  const id = `paywall-code-${positie}`
-  if (!open) {
+  if (!aan) return null
+  const gekozen = MOLLIE_PLANNEN.find((p) => p.id === plan) ?? MOLLIE_PLANNEN[0]
+
+  if (creator) {
     return (
-      <button type="button" className="mplan__code-link" onClick={() => setOpen(true)} data-creator-code="open">
-        {heeftCode ? 'Andere code invullen' : 'Heb je een code?'}
-      </button>
+      <div className="mplan__onder">
+        <div className="mplan__bon mplan__bon--aan" data-creator={creator.code}>
+          <span className="mplan__bon-vink" aria-hidden="true">
+            <Check size={14} strokeWidth={3.5} />
+          </span>
+          <span className="mplan__bon-tekst">
+            <strong>{creator.code}</strong>
+            <span>
+              {creator.kortingProcent}% korting{creator.naam ? ` van ${creator.naam}` : ''} toegepast
+            </span>
+          </span>
+          {creator.via === 'code' && (
+            <button
+              type="button"
+              className="mplan__bon-weg"
+              aria-label="Code verwijderen"
+              onClick={() => {
+                setOpen(false)
+                void verwijderCreatorCode()
+              }}
+            >
+              <X size={16} strokeWidth={2.5} />
+            </button>
+          )}
+        </div>
+        <p className="mplan__creator-na">
+          De korting geldt voor je eerste betaling na de proefweek. Daarna {gekozen.daarna}.
+        </p>
+      </div>
     )
   }
+
+  // Advertentiebezoekers zien de paywall zoals altijd
+  if (huidigeHerkomst()) return null
+
+  if (!open) {
+    return (
+      <div className="mplan__onder">
+        <button type="button" className="mplan__code-link" onClick={() => setOpen(true)} data-creator-code="open">
+          Heb je een code?
+        </button>
+      </div>
+    )
+  }
+
+  const id = `paywall-code-${positie}`
   const toepassen = async () => {
     if (bezig || !waarde.trim()) return
     setBezig(true)
@@ -286,12 +303,12 @@ function CreatorCode({ positie, heeftCode }: { positie: CtaPositie; heeftCode: b
     } else setFout(true)
   }
   return (
-    <div className="mplan__code">
-      <div className={`mplan__code-rij${fout ? ' mplan__code-rij--fout' : ''}`}>
+    <div className="mplan__onder">
+      <div className={`mplan__bon${fout ? ' mplan__bon--fout' : ''}`}>
         <input
           id={id}
-          className="mplan__code-veld"
-          aria-label="Code van je creator"
+          className="mplan__bon-veld"
+          aria-label="Kortingscode"
           value={waarde}
           onChange={(e) => {
             setWaarde(e.target.value.toUpperCase())
@@ -306,10 +323,10 @@ function CreatorCode({ positie, heeftCode }: { positie: CtaPositie; heeftCode: b
           autoComplete="off"
           spellCheck={false}
           maxLength={20}
-          placeholder="Vul je code in"
+          placeholder="Kortingscode"
         />
-        <button type="button" className="mplan__code-knop" onClick={() => void toepassen()} disabled={bezig || !waarde.trim()}>
-          {bezig ? '…' : 'Toepassen'}
+        <button type="button" className="mplan__bon-knop" aria-label="Code toepassen" onClick={() => void toepassen()} disabled={bezig || !waarde.trim()}>
+          {bezig ? <span className="paywall__spinner" aria-hidden="true" /> : <ArrowRight size={18} strokeWidth={2.75} />}
         </button>
       </div>
       {fout && (
@@ -333,7 +350,6 @@ function BetaalblokEenPlan(props: BlokProps) {
   const metKorting = uitnodiging ? eersteJaarPrijs(uitnodiging.kortingProcent) : null
   return (
     <section className={`paywall__een paywall__een--${positie}`} aria-label="Start je proefweek">
-      {mollie && !uitnodiging && <CreatorBalk />}
       {positie === 'boven' ? (
         <>
           {/* Paywall v14 (Roel 15-12): klein logo bovenaan */}
