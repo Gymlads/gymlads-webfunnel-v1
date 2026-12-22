@@ -5,6 +5,7 @@ Opdracht v1 (Roel, 22-12-2026). Naast Trybe. Een volger komt binnen via `gymlads
 op de eerste betaling na de proefweek van €1; de creator krijgt een vast bedrag per geslaagde betaling.
 
 ## Schakelaar
+- `CREATORS_AAN=test`: alleen aan voor testlinks (`?test=1`), om op de echte site te testen zonder dat bezoekers iets zien.
 - Cloudflare-variabele `CREATORS_AAN=ja` (Preview en Production elk apart, pas actief na een nieuwe deploy).
 - Leeg of iets anders: alles precies zoals nu. `/api/creator` antwoordt `{ aan: false }`, de paywall toont
   niets en er gaat geen creator mee naar Mollie. Gecontroleerd: paywall is pixel voor pixel gelijk aan main.

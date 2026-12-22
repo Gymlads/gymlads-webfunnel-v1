@@ -313,8 +313,15 @@ const CREATOR_BEWAAR_S = 90 * 24 * 3600 // bewaren; hoe lang een link telt bepaa
 const CREATOR_CODE = /^[A-Z0-9]{3,20}$/
 const CREATOR_GEWEIGERD = 'De korting kan niet worden toegepast op dit e-mailadres. Tik nog een keer om zonder korting verder te gaan.'
 
-function creatorsAan(env) {
-  return String(env?.CREATORS_AAN ?? '').trim().toLowerCase() === 'ja'
+// CREATORS_AAN=ja: aan voor iedereen. CREATORS_AAN=test: alleen voor testlinks (?test=1), zodat we op de
+// echte site kunnen testen zonder dat een bezoeker iets ziet. Al het andere: uit.
+function creatorsStand(env) {
+  const w = String(env?.CREATORS_AAN ?? '').trim().toLowerCase()
+  return w === 'ja' || w === 'test' ? w : 'uit'
+}
+function creatorsAan(env, test = false) {
+  const stand = creatorsStand(env)
+  return stand === 'ja' || (stand === 'test' && test === true)
 }
 function creatorCode(waarde) {
   const code = typeof waarde === 'string' ? waarde.trim().toUpperCase() : ''
@@ -342,7 +349,8 @@ function creatorLinkGeldig(op, linkDagen) {
 // POST /api/creator { code }: onthoudt de creatorlink in een first-party cookie. Altijd 204.
 async function creatorOpslaan(request, env) {
   const leeg = new Response(null, { status: 204 })
-  if (!creatorsAan(env)) return leeg
+  // De cookie zelf doet niets; ook bij 'test' bewaren zodat een testlink zonder ?test=1 op de volgende pagina werkt
+  if (creatorsStand(env) === 'uit') return leeg
   try {
     const tekst = await request.text()
     if (tekst.length > 200) return leeg
@@ -362,8 +370,8 @@ async function creatorOpslaan(request, env) {
 // GET /api/creator?code=X&via=code|link&op=<ms>: voor de paywall. Zonder code: de link uit de cookie.
 // Geeft alleen naam, code en korting terug (nooit een e-mailadres of id).
 async function creatorCheck(request, env) {
-  if (!creatorsAan(env)) return json({ aan: false })
   const url = new URL(request.url)
+  if (!creatorsAan(env, url.searchParams.get('test') === '1')) return json({ aan: false })
   const getypt = url.searchParams.get('via') === 'code'
   let code = creatorCode(url.searchParams.get('code'))
   let op = Number(url.searchParams.get('op'))
@@ -389,8 +397,8 @@ async function creatorCheck(request, env) {
 
 // Welke creator gaat mee naar Mollie? Een ingetypte code wint, anders de laatste link (browser of cookie).
 // null = geen (uit, geen code, link verlopen). De Edge Function controleert daarna e-mail en nieuwe klant.
-async function creatorVoorCheckout(request, env, body) {
-  if (!creatorsAan(env)) return null
+async function creatorVoorCheckout(request, env, body, test) {
+  if (!creatorsAan(env, test === true)) return null
   const mee = body?.creator && typeof body.creator === 'object' ? body.creator : null
   // De korting is net afgewezen voor dit e-mailadres: de klant gaat bewust verder zonder
   if (mee?.geen === true) return null
@@ -640,7 +648,7 @@ async function createCheckoutSession(request, env, waitUntil) {
 
   if (provider === 'mollie') {
     // Creator: alleen met proef en nooit samen met Train samen (de eerste korting telt).
-    const creator = !skipTrial && !abonnementMetadata.ts_code ? await creatorVoorCheckout(request, env, body) : null
+    const creator = !skipTrial && !abonnementMetadata.ts_code ? await creatorVoorCheckout(request, env, body, meting?.test === true) : null
     return await mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissionId, enrichedMetadata, abonnementMetadata, doel, sessieId, herkomst, meting, clientUrl, creator })
   }
 
@@ -1275,7 +1283,7 @@ function health(env) {
     mollieAandeel: mollieKlaar(env) ? mollieAandeel(env) : 0,
     mollieAandeelApp: mollieKlaar(env) ? mollieAandeelApp(env) : 0,
     // Eigen creatorprogramma (link + code + korting): alleen aan met CREATORS_AAN=ja
-    creatorsAan: creatorsAan(env),
+    creatorsAan: creatorsStand(env),
   })
 }
 

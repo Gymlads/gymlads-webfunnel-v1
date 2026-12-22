@@ -145,5 +145,20 @@ ok('link van geblokkeerde/onbekende/rare code: geen korting')
   assert(!/Heb je een code|korting op je eerste/.test(await tekst(page)))
   await ctx.close(); ok('advertentiebezoeker: geen linkje')
 }
+// 9. CREATORS_AAN=test: alleen met ?test=1 zichtbaar en meegestuurd; zonder test precies zoals uit
+if (process.env.TESTSTAND) {
+  const T = process.env.TESTSTAND
+  let { ctx, page } = await nieuw()
+  await page.goto(`${T}/?cr=SANNE&test=1`); await page.waitForTimeout(300)
+  await page.goto(`${T}/?terug=paywall&test=1`); await page.waitForSelector('.mplan__kaart'); await page.waitForTimeout(600)
+  assert(/van Sanne toegepast/.test(await tekst(page)))
+  await log(T); await betaal(page); assert.equal(start(await log(T)).creator_code, 'SANNE'); await ctx.close()
+  ;({ ctx, page } = await nieuw())
+  await page.goto(`${T}/?cr=SANNE`); await page.waitForTimeout(300)
+  await page.goto(`${T}/?terug=paywall`); await page.waitForSelector('.mplan__kaart'); await page.waitForTimeout(600)
+  assert(!/toegepast|Heb je een code/.test(await tekst(page)))
+  await log(T); await betaal(page); assert(!('creator_code' in start(await log(T)))); await ctx.close()
+  ok('stand test: alleen testlinks')
+}
 await browser.close()
 console.log('ALLE WEBFUNNEL-TESTS GESLAAGD')

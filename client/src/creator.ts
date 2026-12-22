@@ -9,6 +9,7 @@
 //
 // Alles in try/catch: de funnel merkt hier nooit iets van.
 import { useEffect, useSyncExternalStore } from 'react'
+import { meetKoppeling } from './analytics/meten'
 
 const SLEUTEL = 'gymlads.cr_link'
 const SLEUTEL_CODE = 'gymlads.cr_code'
@@ -116,7 +117,10 @@ interface Antwoord {
 
 async function vraag(params: Record<string, string>): Promise<Antwoord | null> {
   try {
-    const r = await fetch(`/api/creator?${new URLSearchParams(params)}`)
+    // Testlink (?test=1): meesturen, want de server kan het programma alleen voor testlinks aan hebben staan
+    const q = new URLSearchParams(params)
+    if (meetKoppeling()?.test) q.set('test', '1')
+    const r = await fetch(`/api/creator?${q}`)
     return r.ok ? ((await r.json()) as Antwoord) : null
   } catch {
     return null
