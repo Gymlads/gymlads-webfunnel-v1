@@ -4,6 +4,7 @@ import { webDoel } from './onboarding/doel'
 import { meetKoppeling } from './analytics/meten'
 import { octanistSessie } from './analytics/octanist'
 import { huidigeRef } from './trainSamen'
+import { creatorAfgewezen, creatorVoorCheckout } from './creator'
 
 export type BetaalProvider = 'stripe' | 'mollie'
 
@@ -83,6 +84,8 @@ export async function createCheckoutSession(
     octanist: octanistSessie(),
     // Train samen: code uit de persoonlijke link (de server controleert hem)
     ts_code: huidigeRef() ?? undefined,
+    // Eigen creatorprogramma: link of ingetypte code (de server controleert hem; staat het uit, dan gebeurt er niets)
+    creator: creatorVoorCheckout(),
     // Testlink: betaalpartij afdwingen (server negeert dit zonder ?test=1)
     betaal: betaalWens(),
   })
@@ -121,6 +124,8 @@ export async function createCheckoutSession(
       const fout = new Error(result.error ?? `Checkout failed (${response.status})`) as Error & { veld?: string }
       // Fout bij het e-mailveld (Mollie, bv. al lid): de paywall toont de tekst onder het veld
       fout.veld = (result as { veld?: string }).veld
+      // Creatorkorting afgewezen voor dit e-mailadres: de volgende tik gaat zonder korting
+      if (fout.veld === 'creator') creatorAfgewezen()
       throw fout
     }
 

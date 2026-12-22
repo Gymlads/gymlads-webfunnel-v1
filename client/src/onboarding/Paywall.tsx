@@ -1,8 +1,10 @@
 import { isGeldigEmail } from './EmailStap'
 import { useState } from 'react'
-import { Check, ChevronDown, Gift, Star } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Gift, Star, X } from 'lucide-react'
 import PaymentLogos from './components/PaymentLogos'
 import { eersteJaarPrijs, useUitnodiging } from '../trainSamen'
+import { creatorPrijzen, pasCreatorCodeToe, useCreator, verwijderCreatorCode } from '../creator'
+import { huidigeHerkomst } from '../analytics/herkomst'
 import {
   AANTAL_SPORTERS,
   EEN_PLAN,
@@ -178,12 +180,16 @@ function Betaalblok(props: BlokProps) {
 // gekozen. Hele kaart is klikbaar. Badge + doorgestreept bedrag alleen op jaar, t/m 31-12.
 function MolliePlannen({ plan, positie, onKiesPlan }: BlokProps) {
   const actie = eindejaarsactieLoopt()
+  // Eigen creatorprogramma: alleen iets te zien als de server zegt dat het aan staat
+  const { creator } = useCreator(true)
+  const pct = creator?.kortingProcent ?? 0
   return (
     <div className="mplan">
       {positie === 'boven' && <span className="mplan__kopje">Kies je plan</span>}
       <div className="mplan__lijst" role="radiogroup" aria-label="Kies je plan">
         {MOLLIE_PLANNEN.map((p) => {
           const aan = plan === p.id
+          const korting = creator ? creatorPrijzen(p.id as 'jaar' | 'kwartaal' | 'maand', pct) : null
           return (
             <button
               key={p.id}
@@ -198,21 +204,136 @@ function MolliePlannen({ plan, positie, onKiesPlan }: BlokProps) {
               <span className={`mplan__bol${aan ? ' mplan__bol--aan' : ''}`} aria-hidden="true" />
               <span className="mplan__links">
                 <span className="mplan__naam">{p.naam}</span>
-                <span className="mplan__regel">
-                  {p.oud && actie && <s>{p.oud}</s>} {p.regel}
-                </span>
+                {korting ? (
+                  <span className="mplan__regel mplan__regel--korting">
+                    <s>{korting.normaal}</s> <strong>{korting.prijs}</strong>
+                  </span>
+                ) : (
+                  <span className="mplan__regel">
+                    {p.oud && actie && <s>{p.oud}</s>} {p.regel}
+                  </span>
+                )}
               </span>
               <span className="mplan__rechts">
                 <span className="mplan__maand">
-                  {p.perMaand}
+                  {korting ? korting.perMaand : p.perMaand}
                   <small> /mnd</small>
                 </span>
-                <span className="mplan__dag">{p.perDag}</span>
+                {/* Met korting hier de periode waarvoor hij geldt; de kaart blijft even hoog */}
+                <span className="mplan__dag">{korting ? korting.periode : p.perDag}</span>
               </span>
             </button>
           )
         })}
       </div>
+    </div>
+  )
+}
+
+/**
+ * Onder de knop (zodat de knop op zijn plek blijft), één plek met drie standen:
+ * linkje "Heb je een code?" -> invulveld -> "SANNE · 10% korting toegepast".
+ */
+function CreatorOnderKnop({ plan, positie }: BlokProps) {
+  const { aan, creator } = useCreator(true)
+  const [open, setOpen] = useState(false)
+  const [waarde, setWaarde] = useState('')
+  const [bezig, setBezig] = useState(false)
+  const [fout, setFout] = useState(false)
+  if (!aan) return null
+  const gekozen = MOLLIE_PLANNEN.find((p) => p.id === plan) ?? MOLLIE_PLANNEN[0]
+
+  if (creator) {
+    return (
+      <div className="mplan__onder">
+        <div className="mplan__bon mplan__bon--aan" data-creator={creator.code}>
+          <span className="mplan__bon-vink" aria-hidden="true">
+            <Check size={14} strokeWidth={3.5} />
+          </span>
+          <span className="mplan__bon-tekst">
+            <strong>{creator.code}</strong>
+            <span>
+              {creator.kortingProcent}% korting{creator.naam ? ` van ${creator.naam}` : ''} toegepast
+            </span>
+          </span>
+          {creator.via === 'code' && (
+            <button
+              type="button"
+              className="mplan__bon-weg"
+              aria-label="Code verwijderen"
+              onClick={() => {
+                setOpen(false)
+                void verwijderCreatorCode()
+              }}
+            >
+              <X size={16} strokeWidth={2.5} />
+            </button>
+          )}
+        </div>
+        <p className="mplan__creator-na">
+          De korting geldt voor je eerste betaling na de proefweek. Daarna {gekozen.daarna}.
+        </p>
+      </div>
+    )
+  }
+
+  // Advertentiebezoekers zien de paywall zoals altijd
+  if (huidigeHerkomst()) return null
+
+  if (!open) {
+    return (
+      <div className="mplan__onder">
+        <button type="button" className="mplan__code-link" onClick={() => setOpen(true)} data-creator-code="open">
+          Heb je een code?
+        </button>
+      </div>
+    )
+  }
+
+  const id = `paywall-code-${positie}`
+  const toepassen = async () => {
+    if (bezig || !waarde.trim()) return
+    setBezig(true)
+    setFout(false)
+    const gelukt = await pasCreatorCodeToe(waarde)
+    setBezig(false)
+    if (gelukt) {
+      setOpen(false)
+      setWaarde('')
+    } else setFout(true)
+  }
+  return (
+    <div className="mplan__onder">
+      <div className={`mplan__bon${fout ? ' mplan__bon--fout' : ''}`}>
+        <input
+          id={id}
+          className="mplan__bon-veld"
+          aria-label="Kortingscode"
+          value={waarde}
+          onChange={(e) => {
+            setWaarde(e.target.value.toUpperCase())
+            setFout(false)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void toepassen()
+          }}
+          autoFocus
+          autoCapitalize="characters"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={20}
+          placeholder="Kortingscode"
+        />
+        <button type="button" className="mplan__bon-knop" aria-label="Code toepassen" onClick={() => void toepassen()} disabled={bezig || !waarde.trim()}>
+          {bezig ? <span className="paywall__spinner" aria-hidden="true" /> : <ArrowRight size={18} strokeWidth={2.75} />}
+        </button>
+      </div>
+      {fout && (
+        <p className="mplan__code-fout" role="alert">
+          Deze code kennen we niet.
+        </p>
+      )}
     </div>
   )
 }
@@ -318,6 +439,8 @@ function BetaalblokEenPlan(props: BlokProps) {
         </div>
       )}
       <PaymentLogos kaal mollie={mollie} />
+      {/* Onder de betaallogo's, zodat knop en logo's precies op hun plek blijven */}
+      {mollie && !uitnodiging && <CreatorOnderKnop {...props} />}
     </section>
   )
 }

@@ -367,6 +367,12 @@ export default function OnboardingWizard() {
         setCheckoutBezig(null)
         return
       }
+      // Creatorkorting geldt niet voor dit e-mailadres: de prijzen staan al weer normaal, zeg waarom
+      if ((err as { veld?: string })?.veld === 'creator' && err instanceof Error) {
+        setCheckoutFout({ positie, tekst: err.message })
+        setCheckoutBezig(null)
+        return
+      }
       setCheckoutFout({
         positie,
         tekst: 'Het lukt even niet om de betaalpagina te openen. Probeer het nog een keer.',
