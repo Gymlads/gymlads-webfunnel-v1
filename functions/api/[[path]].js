@@ -302,6 +302,108 @@ async function trainSamenCheck(request) {
   })
 }
 
+// ---------- Eigen creatorprogramma (opdracht v1, Roel 22-12-2026) ----------
+// Een volger komt via gymlads.nl/c/<naam> (-> /?cr=CODE) of typt de code op de paywall.
+// Schakelaar: CREATORS_AAN=ja (Cloudflare Pages, per omgeving). Staat hij uit, dan is alles
+// exact zoals voorheen: geen linkje op de paywall, geen korting, niets extra naar Mollie.
+// De korting zelf (10% op de eerste betaling na de proef) zet de Edge Function mollie, nadat
+// de database de code heeft gecontroleerd. Alleen bij Mollie; Stripe kent deze korting niet.
+const CREATOR_COOKIE = 'gl_cr'
+const CREATOR_BEWAAR_S = 90 * 24 * 3600 // bewaren; hoe lang een link telt bepaalt de instelling (30 dagen)
+const CREATOR_CODE = /^[A-Z0-9]{3,20}$/
+const CREATOR_GEWEIGERD = 'De korting kan niet worden toegepast op dit e-mailadres. Tik nog een keer om zonder korting verder te gaan.'
+
+function creatorsAan(env) {
+  return String(env?.CREATORS_AAN ?? '').trim().toLowerCase() === 'ja'
+}
+function creatorCode(waarde) {
+  const code = typeof waarde === 'string' ? waarde.trim().toUpperCase() : ''
+  return CREATOR_CODE.test(code) ? code : null
+}
+// Cookie "CODE.tijdstip": de laatste creatorlink (een nieuwe link overschrijft de oude).
+function creatorUitCookie(request) {
+  try {
+    const deel = (request.headers.get('cookie') ?? '').split(/;\s*/).find((c) => c.startsWith(`${CREATOR_COOKIE}=`))
+    if (!deel) return null
+    const [ruw, opTekst] = decodeURIComponent(deel.slice(CREATOR_COOKIE.length + 1)).split('.')
+    const code = creatorCode(ruw)
+    const op = Number(opTekst)
+    return code && Number.isFinite(op) && op > 0 ? { code, op } : null
+  } catch {
+    return null
+  }
+}
+// Telt deze link nog? (laatste klik niet ouder dan de instelling, standaard 30 dagen)
+function creatorLinkGeldig(op, linkDagen) {
+  const dagen = Number(linkDagen) > 0 ? Number(linkDagen) : 30
+  return typeof op === 'number' && Number.isFinite(op) && op <= Date.now() + 60000 && Date.now() - op <= dagen * 24 * 3600 * 1000
+}
+
+// POST /api/creator { code }: onthoudt de creatorlink in een first-party cookie. Altijd 204.
+async function creatorOpslaan(request, env) {
+  const leeg = new Response(null, { status: 204 })
+  if (!creatorsAan(env)) return leeg
+  try {
+    const tekst = await request.text()
+    if (tekst.length > 200) return leeg
+    const code = creatorCode(JSON.parse(tekst)?.code)
+    if (!code) return leeg
+    return new Response(null, {
+      status: 204,
+      headers: {
+        'Set-Cookie': `${CREATOR_COOKIE}=${code}.${Date.now()}; Max-Age=${CREATOR_BEWAAR_S}; Path=/; SameSite=Lax; Secure`,
+      },
+    })
+  } catch {
+    return leeg
+  }
+}
+
+// GET /api/creator?code=X&via=code|link&op=<ms>: voor de paywall. Zonder code: de link uit de cookie.
+// Geeft alleen naam, code en korting terug (nooit een e-mailadres of id).
+async function creatorCheck(request, env) {
+  if (!creatorsAan(env)) return json({ aan: false })
+  const url = new URL(request.url)
+  const getypt = url.searchParams.get('via') === 'code'
+  let code = creatorCode(url.searchParams.get('code'))
+  let op = Number(url.searchParams.get('op'))
+  if (!code && !getypt) {
+    const cookie = creatorUitCookie(request)
+    code = cookie?.code ?? null
+    op = cookie?.op ?? NaN
+  }
+  if (!code) return json({ aan: true, geldig: false })
+  const uitkomst = await supabaseRpcData('creator_check', { p_code: code })
+  if (!uitkomst?.geldig) return json({ aan: true, geldig: false })
+  if (!getypt && !creatorLinkGeldig(op, uitkomst.link_dagen)) return json({ aan: true, geldig: false })
+  return json({
+    aan: true,
+    geldig: true,
+    code: uitkomst.code,
+    naam: uitkomst.naam ?? null,
+    korting_procent: Number(uitkomst.korting_procent) || null,
+    via: getypt ? 'code' : 'link',
+    op: getypt ? null : op,
+  })
+}
+
+// Welke creator gaat mee naar Mollie? Een ingetypte code wint, anders de laatste link (browser of cookie).
+// null = geen (uit, geen code, link verlopen). De Edge Function controleert daarna e-mail en nieuwe klant.
+async function creatorVoorCheckout(request, env, body) {
+  if (!creatorsAan(env)) return null
+  const mee = body?.creator && typeof body.creator === 'object' ? body.creator : null
+  // De korting is net afgewezen voor dit e-mailadres: de klant gaat bewust verder zonder
+  if (mee?.geen === true) return null
+  const getypt = mee?.via === 'code' ? creatorCode(mee.code) : null
+  if (getypt) return { code: getypt, via: 'code', gevraagd: true }
+  const link = creatorCode(mee?.code) ? { code: creatorCode(mee.code), op: Number(mee.op) } : creatorUitCookie(request)
+  if (!link) return null
+  const uitkomst = await supabaseRpcData('creator_check', { p_code: link.code })
+  if (!uitkomst?.geldig || !creatorLinkGeldig(link.op, uitkomst.link_dagen)) return null
+  // gevraagd = de paywall liet de korting zien (de browser stuurde de creator zelf mee)
+  return { code: link.code, via: 'link', gevraagd: Boolean(mee) }
+}
+
 // Stap uit de vragenlijst doorgeven aan Supabase. Antwoordt altijd meteen met
 // 204; het doorgeven gebeurt op de achtergrond en een fout blijft hier.
 async function meet(request, waitUntil) {
@@ -537,7 +639,9 @@ async function createCheckoutSession(request, env, waitUntil) {
   const clientUrl = resolveClientUrl(request, env, body?.clientOrigin)
 
   if (provider === 'mollie') {
-    return await mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissionId, enrichedMetadata, abonnementMetadata, doel, sessieId, herkomst, meting, clientUrl })
+    // Creator: alleen met proef en nooit samen met Train samen (de eerste korting telt).
+    const creator = !skipTrial && !abonnementMetadata.ts_code ? await creatorVoorCheckout(request, env, body) : null
+    return await mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissionId, enrichedMetadata, abonnementMetadata, doel, sessieId, herkomst, meting, clientUrl, creator })
   }
 
   // E-mail uit de e-mailstap: op de betaalpagina al ingevuld. Bewust GEEN
@@ -628,7 +732,7 @@ async function createCheckoutSession(request, env, waitUntil) {
 // dezelfde vorm als bij Stripe naar n8n, maar pas na betalen (door de Edge Function).
 const AL_LID_TEKST = 'Met dit e-mailadres heb je al een Gymlads-abonnement. Log in de app in met dit e-mailadres.'
 
-async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissionId, enrichedMetadata, abonnementMetadata, doel, sessieId, herkomst, meting, clientUrl }) {
+async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissionId, enrichedMetadata, abonnementMetadata, doel, sessieId, herkomst, meting, clientUrl, creator = null }) {
   const email = geldigEmail(body?.email)
   if (!email) return json({ error: 'Vul je e-mailadres in', veld: 'email' }, 400)
   // Proef gehad: '<plan>_zonder_proef' (Edge Function mollie kent jaar/kwartaal/maand, basisflow 15-12)
@@ -645,6 +749,8 @@ async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissio
       stripe_metadata: enrichedMetadata,
       abonnement_meta: abonnementMetadata,
       ts_code: abonnementMetadata.ts_code ?? null,
+      // Eigen creatorprogramma: alleen als de schakelaar aan staat en er een geldige link of code is
+      ...(creator ? { creator_code: creator.code, creator_via: creator.via } : {}),
       locale: 'nl',
       // Testlink op een Cloudflare-preview (*.pages.dev): Mollie (live) weigert dat adres als terugkeer-adres,
       // dus na betalen terug naar de echte site. De bedankpagina daar is dezelfde.
@@ -656,6 +762,11 @@ async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissio
     // Al lid (via Stripe of Mollie): niet nog een keer laten betalen.
     if (fout?.status === 409) return json({ error: AL_LID_TEKST, veld: 'email' }, 409)
     throw fout
+  }
+  // De paywall liet een creatorkorting zien, maar de database wees hem af (geen nieuwe klant, of het adres
+  // van de creator zelf). Dan niet stil de volle prijs rekenen: eerst melden, de klant tikt nog een keer.
+  if (creator?.gevraagd && !start.creator) {
+    return json({ error: CREATOR_GEWEIGERD, veld: 'creator' }, 409)
   }
   const checkoutId = `mollie:${start.start_id}`
   if (doel) {
@@ -687,7 +798,7 @@ async function mollieCheckout({ env, waitUntil, body, plan, skipTrial, submissio
       p_test: meting?.test === true,
     }).catch((error) => console.error('[meten] herkomst:', error)),
   )
-  return json({ url: start.url, submissionId, skipTrial, plan, provider: 'mollie', trainSamen: Boolean(abonnementMetadata.ts_code) })
+  return json({ url: start.url, submissionId, skipTrial, plan, provider: 'mollie', trainSamen: Boolean(abonnementMetadata.ts_code), ...(start.creator ? { creator: start.creator } : {}) })
 }
 
 // E-mailadres + antwoorden uit de e-mailstap bewaren als lead (Supabase-functie
@@ -1163,6 +1274,8 @@ function health(env) {
     mollieConfigured: mollieKlaar(env),
     mollieAandeel: mollieKlaar(env) ? mollieAandeel(env) : 0,
     mollieAandeelApp: mollieKlaar(env) ? mollieAandeelApp(env) : 0,
+    // Eigen creatorprogramma (link + code + korting): alleen aan met CREATORS_AAN=ja
+    creatorsAan: creatorsAan(env),
   })
 }
 
@@ -1185,6 +1298,10 @@ export async function onRequest({ request, env, waitUntil }) {
         return await createCheckoutSession(request, env, opAchtergrond)
       case 'GET /api/train-samen':
         return await trainSamenCheck(request)
+      case 'GET /api/creator':
+        return await creatorCheck(request, env)
+      case 'POST /api/creator':
+        return await creatorOpslaan(request, env)
       case 'POST /api/meet':
         return await meet(request, opAchtergrond)
       case 'POST /api/herkomst':

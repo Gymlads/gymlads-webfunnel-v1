@@ -3402,6 +3402,84 @@
   font-size: 0.75rem;
   color: #8e8e93;
 }
+/* Eigen creatorprogramma: kortingsregel boven de plannen + "Heb je een code?" eronder */
+.mplan__creator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ccff00;
+}
+.mplan__creator svg {
+  flex: none;
+}
+.mplan__regel--korting strong {
+  color: #fff;
+  font-weight: 700;
+}
+.mplan__onder {
+  width: 100%;
+  text-align: left;
+}
+.mplan__creator-na {
+  margin: 12px 4px 0;
+  text-align: center;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #aeaeb2;
+}
+.mplan__code-link {
+  display: block;
+  margin: 8px auto 0;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: #aeaeb2;
+  font: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.mplan__code {
+  margin-top: 14px;
+}
+.mplan__code-label {
+  display: block;
+  margin: 0 0 6px 4px;
+  font-size: 0.82rem;
+  color: #aeaeb2;
+}
+.mplan__code-rij {
+  display: flex;
+  gap: 8px;
+}
+.mplan__code-veld {
+  flex: 1;
+  min-width: 0;
+  text-transform: uppercase;
+}
+.mplan__code-knop {
+  flex: none;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1.5px solid #ccff00;
+  background: none;
+  color: #ccff00;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mplan__code-knop:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mplan__code-fout {
+  margin: 8px 4px 0;
+  font-size: 0.82rem;
+  color: #ff6b6b;
+}
 .bf-plan {
   text-align: left;
 }
