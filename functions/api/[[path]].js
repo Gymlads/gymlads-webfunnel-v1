@@ -511,16 +511,28 @@ async function appBetalen(request, env) {
   const basis = body?.plan === 'maand' || body?.plan === 'kwartaal' ? body.plan : 'jaar'
   const plan = body?.had_trial ? `${basis}_zonder_proef` : basis
   const origin = new URL(request.url).origin
+  // Creatorcode uit de app (ronde 5): alleen een ingetypte code, alleen met proefweek, alleen als de
+  // schakelaar aan staat (bij CREATORS_AAN=test alleen voor onze eigen @gymlads.nl-adressen).
+  // Een code die niet (meer) klopt: melden, nooit stil de volle prijs rekenen.
+  const getypt = creatorCode(body?.creator_code)
+  let creator = null
+  if (getypt && !body?.had_trial && creatorsAan(env, email.endsWith('@gymlads.nl'))) {
+    const uitkomst = await supabaseRpcData('creator_check', { p_code: getypt })
+    if (!uitkomst?.geldig) return json({ error: CREATOR_GEWEIGERD, veld: 'creator' }, 409)
+    creator = { code: uitkomst.code, via: 'code' }
+  }
   const start = await mollieFunctie(env, 'start', {
     plan,
     bron: 'app',
     email,
     app_user_id: userId,
     locale: body?.locale === 'en' ? 'en' : 'nl',
+    ...(creator ? { creator_code: creator.code, creator_via: creator.via } : {}),
     // app-terug.html stuurt door naar gymlads://checkout-succes?start=...
     terug_url: `${origin}/app-terug?provider=mollie`,
   })
-  return json({ provider: 'mollie', url: start.url, start_id: start.start_id })
+  if (creator && !start.creator) return json({ error: CREATOR_GEWEIGERD, veld: 'creator' }, 409)
+  return json({ provider: 'mollie', url: start.url, start_id: start.start_id, ...(start.creator ? { creator: start.creator } : {}) })
 }
 
 async function mollieFunctie(env, pad, body, metGeheim = true) {
