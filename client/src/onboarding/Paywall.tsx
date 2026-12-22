@@ -438,8 +438,9 @@ function BetaalblokEenPlan(props: BlokProps) {
           </div>
         </div>
       )}
-      {mollie && !uitnodiging && <CreatorOnderKnop {...props} />}
       <PaymentLogos kaal mollie={mollie} />
+      {/* Onder de betaallogo's, zodat knop en logo's precies op hun plek blijven */}
+      {mollie && !uitnodiging && <CreatorOnderKnop {...props} />}
     </section>
   )
 }
