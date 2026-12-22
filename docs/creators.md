@@ -31,3 +31,7 @@ op de eerste betaling na de proefweek van €1; de creator krijgt een vast bedra
 ## Testen
 `test/creators/` start de echte Pages Function met de gebouwde client; Supabase en Mollie zijn nagebootst.
 Dekt: uit = ongewijzigd, link, code, onbekend, geblokkeerd, 29/31 dagen, alleen cookie, afgewezen korting, al lid.
+
+## Stand
+- 22-12-2026: tabellen en testcreator `TESTROEL` staan in Supabase (Roel). `CREATORS_AAN=ja` staat alleen bij Preview; Production is leeg.
+- Testlink (preview van deze branch): `/?cr=TESTROEL&test=1`.
