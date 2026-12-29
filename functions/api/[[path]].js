@@ -1299,6 +1299,108 @@ function health(env) {
   })
 }
 
+// Foute mailadressen voorkomen (opdracht v1, Roel 29-12-2026): heeft het domein een mailserver?
+// MX-record, met A/AAAA als terugval. Antwoord { bestaat: true | false | null }; null = weten we niet
+// (storing of te traag), dan laat de website de klant gewoon door. Via DNS-over-HTTPS (Cloudflare,
+// Google als terugval), uitkomst 6 uur in de cache per locatie. Er gaat alleen het domein heen.
+const DOMEIN = /^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
+const DOH = ['https://cloudflare-dns.com/dns-query', 'https://dns.google/resolve']
+
+async function dnsVraag(domein, type) {
+  for (const basis of DOH) {
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), 1200)
+    try {
+      const r = await fetch(`${basis}?name=${encodeURIComponent(domein)}&type=${type}`, {
+        headers: { accept: 'application/dns-json' },
+        signal: ctrl.signal,
+      })
+      if (!r.ok) continue
+      const data = await r.json()
+      if (typeof data?.Status === 'number') return data
+    } catch {
+      // volgende proberen
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  return null
+}
+
+export async function domeinHeeftMail(domein, vraag = dnsVraag) {
+  const mx = await vraag(domein, 'MX')
+  if (!mx) return null
+  if (mx.Status === 3) return false // NXDOMAIN: domein bestaat niet
+  if (mx.Status !== 0) return null // SERVFAIL e.d.: niet zeker
+  const mxs = (mx.Answer ?? []).filter((a) => a.type === 15)
+  if (mxs.length > 0) {
+    // "Null MX" (RFC 7505): dit domein ontvangt bewust geen mail
+    return !mxs.every((a) => /^0\s+\.?$/.test(String(a.data ?? '').trim()))
+  }
+  // Geen MX: dan mag mail naar het A/AAAA-record
+  for (const type of ['A', 'AAAA']) {
+    const r = await vraag(domein, type)
+    if (!r) return null
+    if (r.Status === 0 && (r.Answer ?? []).some((a) => a.type === 1 || a.type === 28)) return true
+  }
+  return false
+}
+
+async function mailDomein(request) {
+  const d = String(new URL(request.url).searchParams.get('d') ?? '').trim().toLowerCase().replace(/\.+$/, '')
+  if (!DOMEIN.test(d)) return json({ bestaat: false })
+  const cache = typeof caches !== 'undefined' ? caches.default : null
+  const sleutel = `https://mail-domein.intern/${encodeURIComponent(d)}`
+  try {
+    const oud = cache ? await cache.match(sleutel) : null
+    if (oud) return json({ bestaat: (await oud.text()) === '1' })
+  } catch {
+    // cache is alleen een versneller
+  }
+  const bestaat = await domeinHeeftMail(d)
+  if (bestaat !== null && cache) {
+    try {
+      await cache.put(sleutel, new Response(bestaat ? '1' : '0', { headers: { 'cache-control': 'max-age=21600' } }))
+    } catch {
+      // geen cache, geen probleem
+    }
+  }
+  return json({ bestaat })
+}
+
+// Bedankpagina: "Klopt dit niet? Wijzig" (opdracht mailadres-controle v1, deel 3). Alleen Mollie:
+// het start-id uit de terug-URL bewijst dat dit de koper is. De Edge Function mollie zet het adres
+// om in Supabase en bij Mollie en stuurt de welkomstmail opnieuw (alleen binnen 24 uur en zolang
+// er met het oude adres nog niet is ingelogd).
+const MAILADRES_FOUT = {
+  ongeldig: 'Vul een geldig e-mailadres in, bijvoorbeeld naam@gmail.com.',
+  al_ingelogd: 'Je bent met dit adres al ingelogd in de app, dus het werkt. Wil je toch een ander adres? Mail ons op info@gymlads.nl.',
+  nieuw_bestaat: 'Met dit e-mailadres bestaat al een account. Mail ons op info@gymlads.nl, dan helpen we je.',
+  nog_bezig: 'We zetten je account nog klaar. Probeer het over een minuutje nog eens.',
+  niet_mogelijk: 'Wijzigen lukt hier niet meer. Mail ons op info@gymlads.nl, dan passen we het aan.',
+}
+
+async function mailadresWijzigen(request, env) {
+  const body = await request.json().catch(() => null)
+  const startId = String(body?.start ?? '')
+  const email = geldigEmail(body?.email)
+  if (!UUID.test(startId) || !mollieKlaar(env)) return json({ ok: false, fout: MAILADRES_FOUT.niet_mogelijk }, 400)
+  if (!email) return json({ ok: false, fout: MAILADRES_FOUT.ongeldig }, 400)
+  // Zelfde check als op het mailveld: bestaat het domein niet zeker, dan niet opslaan
+  if ((await domeinHeeftMail(email.slice(email.lastIndexOf('@') + 1))) === false) {
+    return json({ ok: false, fout: 'Dit mailadres lijkt niet te bestaan. Controleer het even.' }, 400)
+  }
+  try {
+    await mollieFunctie(env, 'mailadres', { start: startId, email })
+    return json({ ok: true, email })
+  } catch (error) {
+    const code = error?.data?.fout
+    if (error?.status === 409 && MAILADRES_FOUT[code]) return json({ ok: false, fout: MAILADRES_FOUT[code] }, 409)
+    console.error('[mailadres]', error?.message)
+    return json({ ok: false, fout: 'Opslaan lukt nu even niet. Probeer het nog een keer.' }, 502)
+  }
+}
+
 export async function onRequest({ request, env, waitUntil }) {
   const opAchtergrond = typeof waitUntil === 'function' ? waitUntil : (promise) => promise
   const { pathname } = new URL(request.url)
@@ -1328,6 +1430,10 @@ export async function onRequest({ request, env, waitUntil }) {
         return await herkomstOpslaan(request)
       case 'POST /api/lead':
         return await lead(request, opAchtergrond)
+      case 'POST /api/mailadres':
+        return await mailadresWijzigen(request, env)
+      case 'GET /api/mail-domein':
+        return await mailDomein(request)
       case 'POST /api/al-lid':
         return await alLidCheck(request, env)
       case 'GET /api/checkout-redeem':
