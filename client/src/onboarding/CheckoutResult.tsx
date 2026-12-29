@@ -12,6 +12,7 @@ import StoreDownloadButtons from './components/StoreDownloadButtons'
 import { leesAntwoorden, wisAntwoorden } from './bewaren'
 import { APP_STORE_URL, GOOGLE_PLAY_URL, UPSELL } from './paywallInhoud'
 import GymladsLogo from './components/GymladsLogo'
+import MailadresWijzigen from './MailadresWijzigen'
 import './onboarding.css'
 
 const PENDING_CHECKOUT_KEY = 'onboarding_checkout'
@@ -321,6 +322,8 @@ export function CheckoutSuccess() {
         <p className="bedankt__sub">
           {viaMollie && !maand ? 'Je proefweek van €1 loopt. Je plan staat klaar in de app.' : 'Je antwoorden staan klaar in de app.'} Log in met het e-mailadres waarmee je net betaalde.
         </p>
+        {/* Foute mailadressen voorkomen (opdracht v1, 29-12): adres tonen met Wijzig, alleen bij Mollie */}
+        {email && mollieStart && <MailadresWijzigen email={email} startId={mollieStart} onGewijzigd={setEmail} />}
 
         {upsell === 'gekocht' && <p className="checkout-upsell__gelukt">{UPSELL.gelukt}</p>}
 

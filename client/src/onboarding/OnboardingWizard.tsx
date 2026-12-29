@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createCheckoutSession, haalBetaalProvider, saveLead, type BetaalProvider } from '../api'
 import { isGeldigEmail } from './EmailStap'
+import { useMailCheck } from './MailTip'
+import { DOMEIN_FOUT, domeinBestaat } from './mailcheck'
 import { MOLLIE } from './paywallInhoud'
 import { storePendingCheckout } from './CheckoutResult'
 import {
@@ -159,6 +161,10 @@ export default function OnboardingWizard() {
   const [provider, setProvider] = useState<BetaalProvider>('stripe')
   const [emailFout, setEmailFout] = useState<string | null>(null)
   const [emailFoutPositie, setEmailFoutPositie] = useState<CtaPositie | null>(null)
+  // Foute mailadressen voorkomen (opdracht v1, 29-12): zelfde tip + domeincheck als de e-mailstap,
+  // voor het mailveld op de paywall. Zonder veld (adres al bekend) alleen de domeincheck.
+  const mailCheck = useMailCheck()
+  const paywallMetMailveld = useRef(false)
   const [plan, setPlan] = useState<Plan>(STANDAARD_PLAN)
   const [pressedOption, setPressedOption] = useState<string | null>(null)
   const [startWijzigen, setStartWijzigen] = useState(false)
@@ -319,6 +325,7 @@ export default function OnboardingWizard() {
 
   useEffect(() => {
     if (stepId !== 'paywall') return
+    paywallMetMailveld.current = !isGeldigEmail(email) // zelfde moment als emailVooraf in Paywall
     let weg = false
     haalBetaalProvider().then((p) => {
       if (!weg) setProvider(p)
@@ -333,7 +340,23 @@ export default function OnboardingWizard() {
     // Mollie vraagt zelf geen e-mailadres: dan moet het hier ingevuld zijn
     if (provider === 'mollie' && !isGeldigEmail(email)) {
       setEmailFout(MOLLIE.emailFout)
+      if (paywallMetMailveld.current) mailCheck.bijVerlaten(email)
       return
+    }
+    if (provider === 'mollie') {
+      setEmailFout(null)
+      setCheckoutBezig(positie)
+      const check = paywallMetMailveld.current
+        ? await mailCheck.controleer(email)
+        : await domeinBestaat(email).then((b) => (b === false ? { door: false as const, fout: DOMEIN_FOUT } : { door: true as const }))
+      if (!check.door) {
+        setCheckoutBezig(null)
+        if (check.fout) {
+          setEmailFout(check.fout)
+          setEmailFoutPositie(positie)
+        }
+        return
+      }
     }
     const start = performance.now()
     // Direct laten zien dat er iets gebeurt (spinner + "Even geduld…")
@@ -1236,6 +1259,14 @@ export default function OnboardingWizard() {
             onEmail={(waarde) => {
               setEmail(waarde)
               if (emailFout) setEmailFout(null)
+              if (mailCheck.tip) mailCheck.setTip(null)
+            }}
+            onEmailVerlaten={() => mailCheck.bijVerlaten(email)}
+            mailTip={mailCheck.tip}
+            onMailTip={(adres) => {
+              setEmail(adres)
+              mailCheck.setTip(null)
+              setEmailFout(null)
             }}
             emailFout={emailFout}
             emailFoutPositie={emailFoutPositie}

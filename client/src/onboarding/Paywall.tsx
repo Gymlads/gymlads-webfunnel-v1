@@ -1,4 +1,5 @@
 import { isGeldigEmail } from './EmailStap'
+import { MailTip } from './MailTip'
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronDown, Gift, Star, X } from 'lucide-react'
 import PaymentLogos from './components/PaymentLogos'
@@ -57,10 +58,14 @@ interface PaywallProps {
   emailFoutPositie?: CtaPositie | null
   /** Was het e-mailadres al bekend toen de paywall openging? Dan geen e-mailveld. */
   emailVooraf?: boolean
+  /** "Bedoel je ...?" onder het mailveld (opdracht mailadres-controle v1). */
+  mailTip?: string | null
+  onMailTip?: (adres: string) => void
+  onEmailVerlaten?: () => void
 }
 
 /** E-mailveld op de paywall: alleen bij Mollie (die vraagt het zelf niet). */
-function MollieEmail({ positie, email, onEmail, emailFout }: BlokProps) {
+function MollieEmail({ positie, email, onEmail, emailFout, mailTip, onMailTip, onEmailVerlaten }: BlokProps) {
   const id = `paywall-email-${positie}`
   return (
     <div className="paywall__email">
@@ -79,8 +84,10 @@ function MollieEmail({ positie, email, onEmail, emailFout }: BlokProps) {
         placeholder="jij@voorbeeld.nl"
         value={email ?? ''}
         onChange={(e) => onEmail?.(e.target.value)}
+        onBlur={() => onEmailVerlaten?.()}
         aria-invalid={emailFout ? true : undefined}
       />
+      <MailTip tip={mailTip ?? null} onKies={(adres) => onMailTip?.(adres)} />
       {emailFout && (
         <p className="email-stap__fout" role="alert">
           {emailFout}

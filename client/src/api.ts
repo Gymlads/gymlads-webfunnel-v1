@@ -247,3 +247,19 @@ export async function heeftAlAbonnement(email: string): Promise<boolean> {
     return false
   }
 }
+
+/** Bedankpagina: mailadres van deze betaling wijzigen (opdracht mailadres-controle v1, 29-12-2026). */
+export async function wijzigMailadres(start: string, email: string): Promise<{ ok: true; email: string } | { ok: false; fout: string }> {
+  try {
+    const response = await fetch('/api/mailadres', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start, email }),
+    })
+    const data = (await response.json().catch(() => null)) as { ok?: boolean; email?: string; fout?: string } | null
+    if (response.ok && data?.ok) return { ok: true, email: data.email ?? email }
+    return { ok: false, fout: data?.fout ?? 'Opslaan lukt nu even niet. Probeer het nog een keer.' }
+  } catch {
+    return { ok: false, fout: 'Geen verbinding. Probeer het nog een keer.' }
+  }
+}
