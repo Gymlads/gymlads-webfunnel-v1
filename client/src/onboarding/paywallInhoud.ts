@@ -109,7 +109,7 @@ export const EEN_PLAN = {
   oudePrijs: '€ 215,88',
   nieuwePrijs: '€ 99,99 / jaar',
   knop: BETAALDE_PROEF ? `CLAIM JOUW 7 DAGEN VOOR ${PROEF_BEDRAG}` : 'PROBEER 7 DAGEN GRATIS',
-  kleineTekst: `Vandaag betaal je ${BETAALDE_PROEF ? PROEF_BEDRAG : '€0'}. Na 7 dagen betaal je €99,99 voor een jaar. Opzeggen kan altijd tijdens de proef, in je account. Eindejaarsactie geldt t/m 31 december.`,
+  kleineTekst: `Vandaag betaal je ${BETAALDE_PROEF ? PROEF_BEDRAG : '€0'}. Na 7 dagen betaal je €99,99 voor een jaar. Opzeggen kan altijd tijdens de proef, in je account.`,
 }
 
 /**
