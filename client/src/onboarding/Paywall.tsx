@@ -376,11 +376,14 @@ function BetaalblokEenPlan(props: BlokProps) {
         <MolliePlannen {...props} />
       ) : (
       <div className="paywall__een-plan" data-plan="jaar">
+        {/* Eindejaarsactie-badge alleen t/m 31-12 (zelfde als Mollie-kaart); uitnodiging altijd */}
+        {(uitnodiging || eindejaarsactieLoopt()) && (
         <span className="paywall__een-badge">
           {uitnodiging
             ? `${uitnodiging.voornaam ? `Uitgenodigd door ${uitnodiging.voornaam}` : 'Je bent uitgenodigd'}: -${uitnodiging.kortingProcent}% op je eerste jaar`
             : EEN_PLAN.badge}
         </span>
+        )}
         <p className="paywall__een-prijs">
           {metKorting ? metKorting.perDag : EEN_PLAN.prijs}
           <span> {EEN_PLAN.prijsEenheid}</span>
@@ -392,7 +395,7 @@ function BetaalblokEenPlan(props: BlokProps) {
             </>
           ) : (
             <>
-              {EEN_PLAN.planNaam} <s>{EEN_PLAN.oudePrijs}</s> <strong>{EEN_PLAN.nieuwePrijs}</strong>
+              {EEN_PLAN.planNaam} {eindejaarsactieLoopt() && <s>{EEN_PLAN.oudePrijs}</s>} <strong>{EEN_PLAN.nieuwePrijs}</strong>
             </>
           )}
         </p>
