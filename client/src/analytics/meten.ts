@@ -139,6 +139,7 @@ export interface MeetKoppeling {
   utm_campaign?: string
   utm_id?: string
   dg?: string
+  trybe?: string
   test?: boolean
 }
 
@@ -162,6 +163,8 @@ export function meetKoppeling(): MeetKoppeling | undefined {
     if (campagne) uit.utm_campaign = campagne
     if (id) uit.utm_id = id
     if (dg) uit.dg = dg
+    const trybe = tekst(bron.trybe)
+    if (trybe) uit.trybe = trybe
     if (sessie.info.test === '1') uit.test = true
     return uit
   } catch {
